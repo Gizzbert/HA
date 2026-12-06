@@ -286,10 +286,6 @@ recorder:
       - sensor.processor_use
       - weather.openweathermap
       - sun.sun
-      # Attributes exceed the recorder's 16 KB limit and are already dropped.
-      # Apexcharts reads these attributes live; nothing uses their history.
-      - sensor.nextenergy_prices_today
-      - sensor.nextenergy_electricity_export_tariff
 
 ###### ALARM Control Panel
 alarm_control_panel:

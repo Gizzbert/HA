@@ -219,10 +219,9 @@ views:
           colorize_states: true
         yaxis:
           - decimals: 2
-            min: 0
             max: '|+0.10|'
         series:
-          - entity: sensor.current_electricity_price_all_in
+          - entity: sensor.electricity_price_eur_kwh
             show:
               in_header: raw
               legend_value: false
@@ -232,8 +231,8 @@ views:
             opacity: 0.3
             color: '#03b2cb'
             data_generator: |
-              return entity.attributes.prices.map((record, index) => {
-                return [record.from, record.price];
+              return (entity.attributes.prices || []).map((record) => {
+                return [new Date(record.start).getTime(), record.price];
               });
       - type: history-graph
         entities:
@@ -514,7 +513,7 @@ views:
           - type: custom:apexcharts-card
             header:
               show: true
-              title: NextEnergy electricity price — all-in
+              title: Electricity price — all-in
               show_states: true
               colorize_states: true
             graph_span: 20h
@@ -543,26 +542,19 @@ views:
                 x:
                   format: HH:mm
             series:
-              - entity: sensor.nextenergy_prices_today
+              - entity: sensor.electricity_price_eur_kwh
                 name: All-in
                 type: column
-                unit: EUR/kWh
-                float_precision: 4
-                show:
-                  in_header: false
-                data_generator: |
-                  return (entity.attributes.prices || []).map((item) => [
-                    new Date(item.start).getTime(),
-                    Number(item.price)
-                  ]);
-              - entity: sensor.nextenergy_electricity_all_in
-                name: Nu
                 unit: EUR/kWh
                 float_precision: 4
                 color: '#00a3bd'
                 show:
                   in_header: raw
-                  in_chart: false
+                data_generator: |
+                  return (entity.attributes.prices || []).map((item) => [
+                    new Date(item.start).getTime(),
+                    Number(item.price)
+                  ]);
           - type: custom:apexcharts-card
             graph_span: 14h
             span:
@@ -577,10 +569,9 @@ views:
               colorize_states: true
             yaxis:
               - decimals: 2
-                min: 0
                 max: '|+0.10|'
             series:
-              - entity: sensor.current_electricity_price_all_in
+              - entity: sensor.electricity_price_eur_kwh
                 show:
                   in_header: raw
                   legend_value: false
@@ -590,8 +581,8 @@ views:
                 opacity: 0.3
                 color: '#03b2cb'
                 data_generator: |
-                  return entity.attributes.prices.map((record, index) => {
-                    return [record.from, record.price];
+                  return (entity.attributes.prices || []).map((record) => {
+                    return [new Date(record.start).getTime(), record.price];
                   });
       - type: grid
         cards:

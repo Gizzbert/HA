@@ -412,7 +412,7 @@
   description: ''
   triggers:
   - trigger: numeric_state
-    entity_id: sensor.nextenergy_electricity_all_in
+    entity_id: sensor.electricity_price_eur_kwh
     below: 0
     for:
       hours: 0
