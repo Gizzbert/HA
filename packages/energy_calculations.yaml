@@ -4,7 +4,7 @@
 # Loaded via configuration.yaml:
 #   homeassistant.packages: !include_dir_named packages
 #
-# PV energy copies and NextEnergy / Frank Energie prices stay in templates.yaml.
+# PV energy copies and electricity prices stay in templates.yaml.
 # Derivative helpers and the Riemann sums of charge power stay in
 # configuration.yaml (the derivative sensors have no unique_id).
 #

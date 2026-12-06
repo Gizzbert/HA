@@ -2,7 +2,7 @@
 # templating: https://www.home-assistant.io/docs/configuration/templating/
 #
 # Energy totals, EVCC/Marstek power and the DSMR/battery dashboard sensors are
-# in packages/energy_calculations.yaml. PV copies, NextEnergy prices and the
+# in packages/energy_calculations.yaml. PV copies, electricity prices and the
 # motion history stay here.
 #
 # `to: null` on a state trigger runs when the state string changes (including
@@ -59,185 +59,114 @@
       device_class: energy
       state_class: total_increasing
 
-# --- Prijzen ---
-# Passthrough. Unavailable when the source is not numeric, so a missing price
-# is not published as 0 EUR/kWh (0 is a real price).
+# --- Electricity price ---
+# Change this when switching supplier.
+# The Nord Pool source and every tariff constant live in `variables` below.
+# Consumers read the two sensors this block publishes. They do not read a
+# supplier price sensor. The export unique_id still says nextenergy so the
+# existing entity registry entry, and its history, stay in place.
+#
+# sensor.electricity_price_eur_kwh is the canonical all-in import price.
+# Its state is the 15-minute slot that contains now. Its `prices` attribute
+# is today and tomorrow as {start, end, price}. sensor.electricity_export_tariff
+# is the export price for those same slots. Consumers read those two entities.
+#
+# All-in EUR/kWh = (EPEX EUR/MWh / 1000) * vat_factor + purchase_fee_incl_vat
+# + energy_tax_incl_vat. VAT applies only to the EPEX price. The purchase fee
+# and the energy tax are already incl. VAT.
+#
+# Export undoes those two constants to get EPEX incl. VAT, then subtracts the
+# selling fee and adds the zonnebonus. Contract 240023: verkoopvergoeding is
+# 0 EUR/kWh from 2026-11-13 (was 0.01). Zonnebonus art. 10 is 50% of that
+# EPEX incl. VAT basis, local 06:00–22:00, only when the basis is positive,
+# and only from the new contract. The 6,000 kWh/year cap is not modelled.
+# Battery export does not earn the bonus.
+#
+# A missing slot is unavailable. 0 is a real price and is published only when
+# the tariff really is 0. The float() default below is `none`, never 0.
+#
+# `prices` timestamps are UTC RFC3339 (`...Z`). A numeric offset (`+01:00`)
+# makes two days of 15-minute slots exceed the recorder's 16384-byte attribute
+# limit, after which the recorder stores no attributes and logs a warning.
+# 200 slots with an 8-character price stay under that limit in the compact
+# JSON the recorder writes. Do not switch these timestamps back to a numeric offset.
 - triggers:
-    - trigger: state
-      entity_id: sensor.current_electricity_price_all_in
-      to: null
     - trigger: homeassistant
       event: start
-  sensor:
-    - name: "Electricity Price EUR kWh"
-      unique_id: electricity_price_eur_kwh_marstek_control
-      unit_of_measurement: "EUR/kWh"
-      state_class: measurement
-      availability: "{{ is_number(states('sensor.current_electricity_price_all_in')) }}"
-      state: "{{ states('sensor.current_electricity_price_all_in') | float(0) }}"
-
-- triggers:
-    - trigger: state
-      entity_id: sensor.nord_pool_nl_huidige_prijs
-      to: null
-    - trigger: homeassistant
-      event: start
-  sensor:
-    - name: "NextEnergy electricity all-in"
-      unique_id: nextenergy_electricity_all_in
-      unit_of_measurement: "EUR/kWh"
-      state_class: measurement
-      availability: "{{ is_number(states('sensor.nord_pool_nl_huidige_prijs')) }}"
-      state: >
-        {% set market = states('sensor.nord_pool_nl_huidige_prijs') | float(0) %}
-        {% set purchase_fee_incl_vat = 0.02190 %}
-        {% set energy_tax_incl_vat = 0.11084 %}
-        {{ (market * 1.21 + purchase_fee_incl_vat + energy_tax_incl_vat) | round(5) }}
-
-# The Enever `data` list is the source. Indexing it with now().hour at
-# second 0 of the hour writes the string "unknown" whenever the list is
-# missing or not yet aligned to the new hour, and a monetary sensor rejects
-# that. Resolve the row whose `datum` falls in the current hour (hour-index
-# fallback), render nothing when that is not a number, and re-evaluate a
-# few seconds after the hour so a refresh that lands at :00:10 is visible.
-# No `to: null`: the price list lives on the attribute and must still be heard.
-- triggers:
-    - trigger: state
-      entity_id:
-        - sensor.enever_electricity_prices_today_2
-        - sensor.enever_electricity_prices_tomorrow_2
     - trigger: time_pattern
-      minutes: 0
-      seconds: 30
-    - trigger: homeassistant
-      event: start
-  sensor:
-    - name: "NextEnergy current price"
-      unique_id: nextenergy_current_price
-      unit_of_measurement: "EUR/kWh"
-      device_class: monetary
-      availability: >
-        {% set rows = state_attr('sensor.enever_electricity_prices_today_2', 'data') or [] %}
-        {% set start = as_timestamp(now().replace(minute=0, second=0, microsecond=0)) %}
-        {% set ns = namespace(value=none) %}
-        {% for r in rows %}
-          {% if r is mapping and r.prijsNE is defined and r.datum is defined %}
-            {% set stamp = as_timestamp(r.datum, none) %}
-            {% if stamp is not none and start <= stamp < start + 3600 %}
-              {% set ns.value = r.prijsNE | float(none) %}
-            {% endif %}
-          {% endif %}
-        {% endfor %}
-        {% if ns.value is none and rows | length > now().hour and rows[now().hour] is mapping and rows[now().hour].prijsNE is defined %}
-          {% set ns.value = rows[now().hour].prijsNE | float(none) %}
-        {% endif %}
-        {{ is_number(ns.value) }}
-      state: >
-        {% set rows = state_attr('sensor.enever_electricity_prices_today_2', 'data') or [] %}
-        {% set start = as_timestamp(now().replace(minute=0, second=0, microsecond=0)) %}
-        {% set ns = namespace(value=none) %}
-        {% for r in rows %}
-          {% if r is mapping and r.prijsNE is defined and r.datum is defined %}
-            {% set stamp = as_timestamp(r.datum, none) %}
-            {% if stamp is not none and start <= stamp < start + 3600 %}
-              {% set ns.value = r.prijsNE | float(none) %}
-            {% endif %}
-          {% endif %}
-        {% endfor %}
-        {% if ns.value is none and rows | length > now().hour and rows[now().hour] is mapping and rows[now().hour].prijsNE is defined %}
-          {% set ns.value = rows[now().hour].prijsNE | float(none) %}
-        {% endif %}
-        {{ ns.value }}
-      attributes:
-        prices: >
-          {% set today = state_attr('sensor.enever_electricity_prices_today_2', 'data') or [] %}
-          {% set tomorrow = state_attr('sensor.enever_electricity_prices_tomorrow_2', 'data') or [] %}
+      minutes: "/15"
+  variables:
+    nordpool_config_entry: "01M4Y5BCXBJCG6J060J50J3911"
+    nordpool_area: "NL"
+    nordpool_currency: "EUR"
+    vat_factor: "1.21"
+    purchase_fee_incl_vat: "0.02190"
+    energy_tax_incl_vat: "0.11084"
+    export_fee_before: "0.01000"
+    export_fee_from: "0.00000"
+    contract_start: "2026-11-13"
+    zonnebonus_rate: "0.50"
+    bonus_from_hour: "6"
+    bonus_until_hour: "22"
+  actions:
+    - action: nordpool.get_prices_for_date
+      data:
+        config_entry: "{{ nordpool_config_entry }}"
+        date: "{{ now().date() }}"
+        areas:
+          - "{{ nordpool_area }}"
+        currency: "{{ nordpool_currency }}"
+      response_variable: today_prices
+    - action: nordpool.get_prices_for_date
+      continue_on_error: true
+      data:
+        config_entry: "{{ nordpool_config_entry }}"
+        date: "{{ (now() + timedelta(days=1)).date() }}"
+        areas:
+          - "{{ nordpool_area }}"
+        currency: "{{ nordpool_currency }}"
+      response_variable: tomorrow_prices
+    - variables:
+        import_prices: >
+          {% set vat = vat_factor | float %}
+          {% set fee = purchase_fee_incl_vat | float %}
+          {% set tax = energy_tax_incl_vat | float %}
+          {% set today_raw = today_prices.get(nordpool_area, []) if today_prices is mapping else [] %}
+          {% set tomorrow_raw = tomorrow_prices.get(nordpool_area, []) if tomorrow_prices is mapping else [] %}
+          {% set today = today_raw if today_raw is sequence and today_raw is not string else [] %}
+          {% set tomorrow = tomorrow_raw if tomorrow_raw is sequence and tomorrow_raw is not string else [] %}
           {% set ns = namespace(items=[]) %}
-          {% for r in (today + tomorrow) %}
-            {% if r is mapping and r.prijsNE is defined %}
-              {% set ns.items = ns.items + [{'from': r.datum | default(none), 'price': r.prijsNE | float(0)}] %}
+          {% for item in today + tomorrow %}
+            {% if item is mapping and item.price is defined and item.start is defined and item.end is defined %}
+              {% set raw = item.price | float(none) %}
+              {% set start_ts = as_timestamp(item.start, none) %}
+              {% set end_ts = as_timestamp(item.end, none) %}
+              {% if raw is number and start_ts is number and end_ts is number %}
+                {% set ns.items = ns.items + [{
+                  'start': (start_ts | timestamp_custom('%Y-%m-%dT%H:%M:%SZ', false)),
+                  'end': (end_ts | timestamp_custom('%Y-%m-%dT%H:%M:%SZ', false)),
+                  'price': (raw / 1000 * vat + fee + tax) | round(5)
+                }] %}
+              {% endif %}
             {% endif %}
           {% endfor %}
           {{ ns.items }}
-
-# Current 15-minute export slot. The price list is an attribute of
-# sensor.nextenergy_prices_today, so the state trigger must hear attributes.
-# Quarter-hour clock replaces the per-minute now() listener. NL day-ahead
-# slots are 15 minutes; an hourly slot just renders the same price three extra times.
-- triggers:
-    - trigger: state
-      entity_id: sensor.nextenergy_prices_today
-    - trigger: time_pattern
-      minutes: "/15"
-    - trigger: homeassistant
-      event: start
-  sensor:
-    - name: "NextEnergy electricity export tariff"
-      unique_id: nextenergy_electricity_export_tariff
-      unit_of_measurement: "EUR/kWh"
-      state_class: measurement
-      icon: mdi:transmission-tower-export
-      availability: >
-        {% set prices = state_attr('sensor.nextenergy_prices_today', 'prices') or [] %}
-        {% set current = as_timestamp(now()) %}
-        {% set ns = namespace(found=false) %}
-        {% for item in prices %}
-          {% if as_timestamp(item.start) <= current < as_timestamp(item.end) %}
-            {% set ns.found = true %}
-          {% endif %}
-        {% endfor %}
-        {{ ns.found }}
-      state: >
-        {# VAT convention, unchanged: sensor.nextenergy_prices_today stores
-           (EPEX EUR/MWh / 1000) * 1.21 + purchase fee incl. VAT + energy tax incl. VAT.
-           VAT (21%) is applied only to the EPEX price. The two constants below are
-           already incl. VAT and are subtracted back out, leaving EPEX * 1.21.
-           Contract 240023: verkoopvergoeding is €0.00/kWh from 2026-11-13 (was €0.01).
-           Zonnebonus art. 10 is 50% of that same EPEX * 1.21 basis, local 06:00–22:00,
-           only when the basis is positive, and only from the new contract.
-           The 6,000 kWh/year cap is not modelled. Battery export does not earn the bonus. #}
-        {% set purchase_fee_incl_vat = 0.02190 %}
-        {% set energy_tax_incl_vat = 0.11084 %}
-        {% set export_fee_before = 0.01000 %}
-        {% set export_fee_from = 0.00000 %}
-        {% set contract_start = '2026-11-13' %}
-        {% set zonnebonus_rate = 0.50 %}
-        {% set bonus_from_hour = 6 %}
-        {% set bonus_until_hour = 22 %}
-        {% set prices = state_attr('sensor.nextenergy_prices_today', 'prices') or [] %}
-        {% set current = as_timestamp(now()) %}
-        {% set ns = namespace(value=none) %}
-        {% for item in prices %}
-          {% if as_timestamp(item.start) <= current < as_timestamp(item.end) %}
-            {% set slot = as_local(as_datetime(item.start)) %}
-            {% set on_contract = slot.strftime('%Y-%m-%d') >= contract_start %}
-            {% set export_fee = export_fee_from if on_contract else export_fee_before %}
-            {% set epex_incl_vat = (item.price | float) - purchase_fee_incl_vat - energy_tax_incl_vat %}
-            {% set in_bonus_window = bonus_from_hour <= slot.hour < bonus_until_hour %}
-            {% set bonus = zonnebonus_rate * epex_incl_vat if on_contract and in_bonus_window and epex_incl_vat > 0 else 0 %}
-            {% set ns.value = (epex_incl_vat - export_fee + bonus) | round(5) %}
-          {% endif %}
-        {% endfor %}
-        {{ ns.value }}
-      attributes:
-        prices: >
-          {% set purchase_fee_incl_vat = 0.02190 %}
-          {% set energy_tax_incl_vat = 0.11084 %}
-          {% set export_fee_before = 0.01000 %}
-          {% set export_fee_from = 0.00000 %}
-          {% set contract_start = '2026-11-13' %}
-          {% set zonnebonus_rate = 0.50 %}
-          {% set bonus_from_hour = 6 %}
-          {% set bonus_until_hour = 22 %}
-          {% set prices = state_attr('sensor.nextenergy_prices_today', 'prices') or [] %}
+        export_prices: >
+          {% set fee = purchase_fee_incl_vat | float %}
+          {% set tax = energy_tax_incl_vat | float %}
+          {% set rate = zonnebonus_rate | float %}
+          {% set fee_before = export_fee_before | float %}
+          {% set fee_from = export_fee_from | float %}
+          {% set from_hour = bonus_from_hour | int %}
+          {% set until_hour = bonus_until_hour | int %}
           {% set ns = namespace(items=[]) %}
-          {% for item in prices %}
+          {% for item in import_prices %}
             {% set slot = as_local(as_datetime(item.start)) %}
             {% set on_contract = slot.strftime('%Y-%m-%d') >= contract_start %}
-            {% set export_fee = export_fee_from if on_contract else export_fee_before %}
-            {% set epex_incl_vat = (item.price | float) - purchase_fee_incl_vat - energy_tax_incl_vat %}
-            {% set in_bonus_window = bonus_from_hour <= slot.hour < bonus_until_hour %}
-            {% set bonus = zonnebonus_rate * epex_incl_vat if on_contract and in_bonus_window and epex_incl_vat > 0 else 0 %}
+            {% set export_fee = fee_from if on_contract else fee_before %}
+            {% set epex_incl_vat = (item.price | float) - fee - tax %}
+            {% set in_bonus_window = from_hour <= slot.hour < until_hour %}
+            {% set bonus = rate * epex_incl_vat if on_contract and in_bonus_window and epex_incl_vat > 0 else 0 %}
             {% set ns.items = ns.items + [{
               'start': item.start,
               'end': item.end,
@@ -245,50 +174,47 @@
             }] %}
           {% endfor %}
           {{ ns.items }}
-
-# --- Nord Pool prices today + tomorrow, NextEnergy all-in ---
-- triggers:
-    - trigger: homeassistant
-      event: start
-    - trigger: time_pattern
-      minutes: "/15"
-  actions:
-    - action: nordpool.get_prices_for_date
-      data:
-        config_entry: "01M4Y5BCXBJCG6J060J50J3911"
-        date: "{{ now().date() }}"
-        areas:
-          - NL
-        currency: EUR
-      response_variable: today_prices
-    - action: nordpool.get_prices_for_date
-      continue_on_error: true
-      data:
-        config_entry: "01M4Y5BCXBJCG6J060J50J3911"
-        date: "{{ (now() + timedelta(days=1)).date() }}"
-        areas:
-          - NL
-        currency: EUR
-      response_variable: tomorrow_prices
-  sensor:
-    - name: "NextEnergy prices today"
-      unique_id: nextenergy_prices_today
-      state: "{{ now().isoformat() }}"
-      attributes:
-        prices: >
-          {% set fee_incl_vat = 0.02190 %}
-          {% set tax_incl_vat = 0.11084 %}
-          {% set t = today_prices.get('NL', []) if today_prices is defined and today_prices else [] %}
-          {% set m = tomorrow_prices.get('NL', []) if tomorrow_prices is defined and tomorrow_prices else [] %}
-          {% set ns = namespace(items=[]) %}
-          {% for item in t + m %}
-            {% set ns.items = ns.items + [{
-              'start': item.start,
-              'end': item.end,
-              'price': ((item.price | float) / 1000 * 1.21 + fee_incl_vat + tax_incl_vat) | round(5)
-            }] %}
+        current_import_price: >
+          {% set now_ts = as_timestamp(now()) %}
+          {% set ns = namespace(value=none) %}
+          {% for item in import_prices %}
+            {% if as_timestamp(item.start) <= now_ts < as_timestamp(item.end) %}
+              {% set ns.value = item.price %}
+            {% endif %}
           {% endfor %}
-          {{ ns.items }}
+          {{ ns.value }}
+        current_export_price: >
+          {% set now_ts = as_timestamp(now()) %}
+          {% set ns = namespace(value=none) %}
+          {% for item in export_prices %}
+            {% if as_timestamp(item.start) <= now_ts < as_timestamp(item.end) %}
+              {% set ns.value = item.price %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.value }}
+  sensor:
+    - default_entity_id: sensor.electricity_price_eur_kwh
+      name: "Electricity Price EUR kWh"
+      unique_id: electricity_price_eur_kwh_marstek_control
+      unit_of_measurement: "EUR/kWh"
+      state_class: measurement
+      availability: "{{ is_number(current_import_price) }}"
+      state: "{{ current_import_price }}"
+      attributes:
+        prices: "{{ import_prices }}"
+    # unique_id is unchanged, so an existing entity registry keeps
+    # sensor.nextenergy_electricity_export_tariff. default_entity_id applies
+    # only if that entity is created again.
+    - default_entity_id: sensor.electricity_export_tariff
+      name: "Electricity export tariff"
+      unique_id: nextenergy_electricity_export_tariff
+      unit_of_measurement: "EUR/kWh"
+      state_class: measurement
+      icon: mdi:transmission-tower-export
+      availability: "{{ is_number(current_export_price) }}"
+      state: "{{ current_export_price }}"
+      attributes:
+        prices: "{{ export_prices }}"
 
 # --- Motion change-history ---
 - triggers:
@@ -340,6 +266,8 @@
       delay_off:
         minutes: 2
 
+# Unavailable when the canonical price is missing. float(0) would treat that
+# gap as a non-negative price, and 0 itself is a real price.
 - triggers:
     - trigger: state
       entity_id: sensor.electricity_price_eur_kwh
@@ -347,4 +275,7 @@
   binary_sensor:
     - name: "Negative Electricity Price"
       unique_id: negative_electricity_price_marstek_control
-      state: "{{ states('sensor.electricity_price_eur_kwh') | float(0) < 0 }}"
+      availability: "{{ is_number(states('sensor.electricity_price_eur_kwh')) }}"
+      state: >
+        {% set price = states('sensor.electricity_price_eur_kwh') | float(none) %}
+        {{ price is number and price < 0 }}

@@ -86,13 +86,13 @@
     prijs, maar alleen als wijziging nodig is.
   triggers:
   - trigger: state
-    entity_id: sensor.current_electricity_price_all_in
+    entity_id: sensor.electricity_price_eur_kwh
   conditions: []
   actions:
   - choose:
     - conditions:
       - condition: numeric_state
-        entity_id: sensor.current_electricity_price_all_in
+        entity_id: sensor.electricity_price_eur_kwh
         below: -0.005
       - condition: template
         value_template: '{{ states(''number.goodwe_net_exportlimiet'') | float(0)
@@ -105,7 +105,7 @@
           value: 0
     - conditions:
       - condition: numeric_state
-        entity_id: sensor.current_electricity_price_all_in
+        entity_id: sensor.electricity_price_eur_kwh
         above: 0.005
       - condition: template
         value_template: '{{ states(''number.goodwe_net_exportlimiet'') | float(0)
