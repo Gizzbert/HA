@@ -17,3 +17,4 @@ custom_components/*/__pycache__/
 .DS_Store
 .ha_run.lock
 
+.cache/
