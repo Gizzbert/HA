@@ -73,19 +73,15 @@ views:
             name: 3 - Wasmachine (Sonoff)
           - entity: switch.wifi_stopcontact_4_none
             name: 4 - Quooker (Tuya)
-            icon: mdi:toggle-switch-variant
           - entity: switch.wifi_stopcontact_5_none
             name: 5 - Inverter cooler (Tuya)
-            icon: mdi:toggle-switch-variant
           - entity: switch.wifi_stopcontact_6_none
             name: 6 - Dresser (Tuya)
-            icon: mdi:toggle-switch-variant-off
           - entity: switch.wifi_stopcontact_7
             name: 7 - Living (Tuya)
           - entity: light.veranda_dimmer_switch
-          - entity: switch.schakelaar_2_oud
-            name: Party lights switch
           - entity: switch.wifi_stopcontact_8
+            name: 8 - Party lights (Tuya)
         title: Wifi schakelaars
       - type: entities
         entities:
@@ -756,4 +752,3 @@ views:
               - entity: input_select.log_level
           - type: heading
             heading_style: title
-  - cards: []

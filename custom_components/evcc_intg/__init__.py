@@ -85,7 +85,6 @@ from .service import EvccService
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
 WEBSOCKET_WATCHDOG_INTERVAL: Final = timedelta(minutes=5, seconds=1)
-CONFIG_SCHEMA = config_val.removed(DOMAIN, raise_if_present=False)
 DEVICE_REG_CLEANUP_RUNNING = False
 
 
@@ -222,7 +221,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry):
         # async_at_start(hass, delayed_startup_logic)
 
         # ok we are done...
-        _LOGGER.debug(f"async_setup_entry(): completed successfully for entry: {config_entry.entry_id}")
+        _LOGGER.info(f"async_setup_entry(): completed successfully for entry: {config_entry.entry_id}")
         return True
 
 async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
