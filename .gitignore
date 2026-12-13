@@ -18,3 +18,7 @@ custom_components/*/__pycache__/
 .ha_run.lock
 
 .cache/
+
+# Marketplace- en HACS-code (opnieuw te installeren, geen eigen config)
+custom_components/
+www/community/
