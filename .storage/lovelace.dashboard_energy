@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "lovelace.dashboard_energy",
+  "data": {
+    "config": {
+      "views": [
+        {
+          "title": "Home",
+          "cards": [
+            {
+              "type": "gauge",
+              "entity": "sensor.todays_gas_cost",
+              "needle": true,
+              "max": 10,
+              "severity": {
+                "green": 0,
+                "yellow": 5,
+                "red": 8
+              }
+            },
+            {
+              "type": "gauge",
+              "entity": "sensor.todays_power_cost",
+              "needle": true,
+              "min": 0,
+              "max": 5
+            },
+            {
+              "type": "entities",
+              "entities": [
+                {
+                  "entity": "sensor.todays_gas_consumption",
+                  "name": "Gas consumed",
+                  "icon": "mdi:gas-burner"
+                },
+                {
+                  "entity": "sensor.todays_gas_cost",
+                  "name": "Gas cost",
+                  "icon": "mdi:currency-eur"
+                }
+              ],
+              "title": "Gas today"
+            },
+            {
+              "type": "entities",
+              "entities": [
+                {
+                  "entity": "sensor.todays_power_consumption_total",
+                  "name": "Power consumed",
+                  "icon": "mdi:home-lightning-bolt"
+                },
+                {
+                  "entity": "sensor.todays_power_production_total",
+                  "name": "Power produced",
+                  "icon": "mdi:home-lightning-bolt-outline"
+                },
+                {
+                  "entity": "sensor.todays_power_cost",
+                  "name": "Power cost",
+                  "icon": "mdi:currency-eur"
+                }
+              ],
+              "title": "Power today"
+            },
+            {
+              "chart_type": "bar",
+              "period": "hour",
+              "days_to_show": 30,
+              "type": "statistics-graph",
+              "title": "My Graph",
+              "entities": [
+                "sensor.electricity_meter_consumption_normal_stats",
+                "sensor.electricity_meter_consumption_low_stats"
+              ],
+              "stat_types": [
+                "change"
+              ]
+            },
+            {
+              "chart_type": "bar",
+              "period": "hour",
+              "days_to_show": 30,
+              "type": "statistics-graph",
+              "entities": [
+                "sensor.electricity_meter_power_consumption"
+              ],
+              "stat_types": [
+                "mean"
+              ]
+            },
+            {
+              "chart_type": "line",
+              "period": "hour",
+              "days_to_show": 30,
+              "type": "statistics-graph",
+              "entities": [
+                "sensor.electricity_meter_energy_consumption_tarif_1"
+              ],
+              "stat_types": [
+                "state"
+              ]
+            },
+            {
+              "chart_type": "bar",
+              "period": "hour",
+              "days_to_show": 30,
+              "type": "statistics-graph",
+              "entities": [
+                "sensor.electricity_meter_power_production"
+              ],
+              "stat_types": [
+                "max"
+              ]
+            },
+            {
+              "chart_type": "line",
+              "period": "hour",
+              "days_to_show": 30,
+              "type": "statistics-graph",
+              "entities": [
+                "sensor.today_s_gas_consumption_stats"
+              ],
+              "stat_types": [
+                "sum",
+                "state"
+              ]
+            },
+            {
+              "chart_type": "line",
+              "period": "hour",
+              "days_to_show": 30,
+              "type": "statistics-graph",
+              "entities": [
+                "sensor.today_s_power_consumption_total_stats"
+              ],
+              "stat_types": [
+                "sum",
+                "state"
+              ]
+            }
+          ]
+        }
+      ],
+      "title": "Energy"
+    }
+  }
+}

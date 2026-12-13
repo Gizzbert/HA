@@ -2,7 +2,8 @@
 .env
 secrets.yaml
 known_devices.yaml
-.storage/
+.storage/*
+!.storage/lovelace*
 .cloud/
 *.db
 *.db-shm
