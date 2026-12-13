@@ -79,6 +79,9 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry, add_
 
     # finally creating all the Sensors, based on the descriptions
     for description in the_sensors_list:
+        if coordinator.skipp_adding_entity(description.tag, "SENSOR", f"{description.tag}"):
+            continue
+
         # enable all CONFIGURATION entities if config-data is available
         if configuration_data_available and description.tag.type == EP_TYPE.EVCCCONF:
             if not description.entity_registry_enabled_default:
@@ -109,6 +112,9 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry, add_
 
         for a_stub in SENSOR_ENTITIES_PER_LOADPOINT:
             if not lp_is_integrated or a_stub.integrated_supported:
+                if coordinator.skipp_adding_entity(a_stub.tag, "SENSOR", f"{a_stub.tag}-{a_lp_key}"):
+                    continue
+
                 force_enable_by_default = configuration_data_available and a_stub.tag.type == EP_TYPE.EVCCCONF
                 # well - a hack to show any heating related loadpoints with temperature units...
                 # note: this will not change the label (that still show 'SOC')
@@ -181,6 +187,9 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry, add_
                 _LOGGER.debug(f"Skipping EVCCCONF sensor {a_stub.tag} for vehicle {veh_name_addon} due to _request_ext_vehicle_data = FALSE")
                 continue
 
+            if coordinator.skipp_adding_entity(a_stub.tag, "SENSOR", f"{a_stub.tag}-{a_vehicle_key}"):
+                continue
+
             force_enable_by_default = configuration_data_available and a_stub.tag.type == EP_TYPE.EVCCCONF
             # only when the json_idx has a length of 1, we must patch our key & translation_key
             patch_keys = a_stub.json_idx is not None and len(a_stub.json_idx) == 1
@@ -235,6 +244,9 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry, add_
             # a_circuit_config = coordinator._circuit[a_circuit_key]
             for a_stub in SENSOR_ENTITIES_PER_CIRCUIT:
                 if a_stub.integrated_supported:
+                    if coordinator.skipp_adding_entity(a_stub.tag, "SENSOR", f"{a_stub.tag}-{a_circuit_key}"):
+                        continue
+
                     force_enable_by_default = configuration_data_available and a_stub.tag.type == EP_TYPE.EVCCCONF
                     the_key = a_stub.tag.entity_key if a_stub.tag.entity_key is not None else a_stub.tag.json_key
                     description = ExtSensorEntityDescription(
@@ -265,6 +277,9 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry, add_
         meter_data = coordinator.data.get(ADDITIONAL_ENDPOINTS_DATA_EVCCCONF, {}).get(EVCCCONF_KEY_CONFIG, {}).get(EVCCCONF_DEVICE_TYPES.METER.value, {})
         for a_meter_key in meter_data:
             for a_stub in SENSOR_ENTITIES_PER_METER:
+                if coordinator.skipp_adding_entity(a_stub.tag, "SENSOR", f"{a_stub.tag}-{a_meter_key}"):
+                    continue
+
                 #value = coordinator.read_tag_configuration(a_stub.tag, a_meter_key)
                 #if value is not None:
                     # _LOGGER.debug(f"{a_stub.tag.entity_key} for meter '{a_meter_key}' -> {value}")
@@ -323,9 +338,13 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry, add_
                     for a_meter_device_id, a_meter_object in meter_devices_data.items():
                         a_meter_device_has_error = False
                         for a_key, a_value in a_meter_object.items():
-                            if "error" in a_value and a_value["error"] is not None and len(a_value["error"]) > 0:
-                                a_meter_device_has_error = True
-                                break
+                            if isinstance(a_value, dict):
+                                error_val = a_value.get("error")
+                                if error_val is not None and len(error_val) > 0:
+                                    a_meter_device_has_error = True
+                                    break
+                            else:
+                                _LOGGER.debug(f"SENSOR _check_for_entities_to_enabled(): {a_meter_device_id} - {a_meter_object} VALUE IS NO DICT ?! key: {a_key} - value:{a_value}")
                         if not a_meter_device_has_error:
                             avail_data_count +=1
 
@@ -541,7 +560,7 @@ class EvccSensor(EvccBaseEntity, SensorEntity, RestoreEntity):
 
                         return return_obj
             except (IndexError, ValueError, TypeError, KeyError) as ex:
-                _LOGGER.info(f"Error reading tag {self.tag} ({self.lp_idx}): {ex}")
+                _LOGGER.info(f"extra_state_attributes(): Error reading tag {self.tag} ({self.lp_idx}): {ex}")
 
         elif self.tag in [Tag.FORECAST_GRID, Tag.FORECAST_SOLAR, Tag.FORECAST_FEEDIN, Tag.FORECAST_PLANNER]:
             data = self.coordinator.read_tag(self.tag)
@@ -561,15 +580,31 @@ class EvccSensor(EvccBaseEntity, SensorEntity, RestoreEntity):
                 elif self.tag == Tag.FORECAST_SOLAR and FORECAST_CONTENT.SOLAR.value in data:
                     a_object = data[FORECAST_CONTENT.SOLAR.value]
                     # Fix (masked) exception when a_object is None
-                    if a_object is not None and "timeseries" in a_object:
-                        a_copy_object = a_object.copy()
-                        a_array = a_copy_object["timeseries"]
-                        if a_array is not None and ("ts" in a_array[0] or isinstance(a_array[0], list)):
-                            a_copy_object["timeseries"] = compress_timeseries(a_array)
-                        else:
-                            a_copy_object["timeseries"] = a_array
+                    if a_object is not None:
+                        # see https://github.com/evcc-io/evcc/pull/36875 explaining, that now `solar` is separated into
+                        # `solar` and `solarDetails` - so we need to check if the a_object is now the new a list
+                        # or still dict with `timeseries`
+                        a_timeseries_obj = None
+                        a_container_object = None
+                        if isinstance(a_object, list):
+                            if FORECAST_CONTENT.SOLARDETAILS.value in data:
+                                a_container_object = data[FORECAST_CONTENT.SOLARDETAILS.value].copy()
+                            else:
+                                a_container_object = {}
+                            # 'a_object' is the 'timeseries' data...
+                            a_timeseries_obj = a_object.copy()
+                        elif isinstance(a_object, dict) and "timeseries" in a_object:
+                            a_container_object = a_object.copy()
+                            a_timeseries_obj = a_container_object["timeseries"]
 
-                        return a_copy_object
+                        if a_container_object is not None and a_timeseries_obj is not None:
+                            if "ts" in a_timeseries_obj[0] or isinstance(a_timeseries_obj[0], list):
+                                a_container_object["timeseries"] = compress_timeseries(a_timeseries_obj)
+                            else:
+                                a_container_object["timeseries"] = a_timeseries_obj
+                            return a_container_object
+                        else:
+                            return a_object
                     else:
                         # return the original object
                         return a_object
@@ -592,7 +627,7 @@ class EvccSensor(EvccBaseEntity, SensorEntity, RestoreEntity):
                                 return {"suggestion": suggestion_obj}
 
                 except (IndexError, ValueError, TypeError, KeyError) as ex:
-                    _LOGGER.info(f"Error reading tag {self.tag} ({self.lp_idx}): {ex}")
+                    _LOGGER.info(f"extra_state_attributes(): Error reading tag {self.tag} ({self.lp_idx}): {ex}")
 
         return {}
 
@@ -614,7 +649,7 @@ class EvccSensor(EvccBaseEntity, SensorEntity, RestoreEntity):
                             elif isinstance(start_entry, str):
                                 parse_from_RFC3339 = True
                             else:
-                                _LOGGER.error(f"Invalid start_entry type {ts_entry} {type(ts_entry).__name__}")
+                                _LOGGER.error(f"Invalid start_entry type {start_entry} {type(start_entry).__name__}")
 
                             if parse_from_RFC3339 is not None:
                                 start_dt = datetime.fromisoformat(start_entry).astimezone(timezone.utc) if parse_from_RFC3339 else datetime.fromtimestamp(start_entry, tz=timezone.utc)
@@ -720,6 +755,7 @@ class EvccSensor(EvccBaseEntity, SensorEntity, RestoreEntity):
                 # can use the 'evcc_internal_id'
                 value = self.coordinator.read_tag(self.tag, self.lp_idx, self.evcc_internal_id)
 
+            org_value = value
             if hasattr(self.entity_description, "json_idx") and self.entity_description.json_idx is not None:
                 for idx, key in enumerate(self.entity_description.json_idx):
                     if isinstance(value, (list, dict)):
@@ -739,15 +775,26 @@ class EvccSensor(EvccBaseEntity, SensorEntity, RestoreEntity):
                 if self.tag in [Tag.FORECAST_GRID, Tag.FORECAST_FEEDIN, Tag.FORECAST_PLANNER]:
                     value = self.get_current_value_from_timeseries(value)
                 elif self.tag == Tag.FORECAST_SOLAR:
-                    if "timeseries" in value:
-                        value = self.get_current_value_from_timeseries(value["timeseries"])
-                    elif "today" in value and "energy" in value["today"]:
-                        value = value["today"]["energy"]
-                    else:
-                        value = None
+                    # see https://github.com/evcc-io/evcc/pull/36875 explaining, that now `solar` is separated into
+                    # `solar` and `solarDetails` - so we need to check if the a_object is now the new a list
+                    # or still dict with `timeseries`
+                    if isinstance(value, list):
+                        value = self.get_current_value_from_timeseries(value)
+                    elif isinstance(value, dict):
+                        if "timeseries" in value:
+                            value = self.get_current_value_from_timeseries(value["timeseries"])
+                        elif "today" in value and "energy" in value["today"]:
+                            value = value["today"]["energy"]
+                        else:
+                            value = None
                 else:
                     # if the value is a list (or dict), but could not be extracted (cause of none matching indices) we need
                     # to purge the value to None!
+                    try:
+                        if org_value is not None and len(org_value) > 0:
+                            _LOGGER.debug(f"native_value(): {self.tag} {self.entity_id} COULD NOT extract value [json_idx: {self.entity_description.json_idx}] from {org_value}")
+                    except:
+                        pass # ignore possible errors cause be simple debug log...
                     value = None
 
             if value is None or len(str(value)) == 0:

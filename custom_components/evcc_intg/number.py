@@ -10,7 +10,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from custom_components.evcc_intg.pyevcc_ha.keys import Tag
 from . import EvccDataUpdateCoordinator, EvccBaseEntity
-from .const import DOMAIN, NUMBER_ENTITIES, ExtNumberEntityDescription, NUMBER_ENTITIES_PER_LOADPOINT
+from .const import DOMAIN, NUMBER_ENTITIES, NUMBER_ENTITIES_PER_LOADPOINT, ExtNumberEntityDescription
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -19,6 +19,9 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry, add_
     coordinator = hass.data[DOMAIN][config_entry.entry_id]
     entities = []
     for description in NUMBER_ENTITIES:
+        if coordinator.skipp_adding_entity(description.tag, "NUMBER", f"{description.tag}"):
+            continue
+
         if description.tag == Tag.BATTERYGRIDCHARGELIMIT:
             # evcc checks the battery grid charge limit against the planner tariff (same as the
             # loadpoint smartCostLimit) - so when the planner is a co2 tariff, the limit is in g/kWh
@@ -72,6 +75,9 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry, add_
         for a_stub in NUMBER_ENTITIES_PER_LOADPOINT:
             # get rid of all stub's that are not supported by integrated devices
             if lp_is_integrated and not a_stub.integrated_supported:
+                continue
+
+            if coordinator.skipp_adding_entity(a_stub.tag, "NUMBER", f"{a_stub.tag}-{a_lp_key}"):
                 continue
 
             force_celsius = lp_is_heating and a_stub.tag == Tag.LIMITSOC
@@ -137,12 +143,14 @@ class EvccNumber(EvccBaseEntity, NumberEntity):
         try:
             value = self.coordinator.read_tag(self.tag, self.lp_idx)
             if value is None or value == "":
+                if self.tag == Tag.OPTIMIZERPROFILEPERCENTILE:
+                    return 0
                 return "unknown"
             else:
                 if self.tag in [Tag.SMARTCOSTLIMIT, Tag.SMARTFEEDINPRIORITYLIMIT, Tag.BATTERYGRIDCHARGELIMIT, Tag.BATTERYGRIDDISCHARGELIMIT]:
                     value = round(float(value), 3)
                 # fucking HA translation keys!
-                elif self.tag == Tag.SOLARSHARE:
+                elif self.tag in [Tag.SOLARSHARE, Tag.OPTIMIZERPROFILEPERCENTILE]:
                     value = int(value * 100)
                 else:
                     value = int(value)
@@ -164,9 +172,11 @@ class EvccNumber(EvccBaseEntity, NumberEntity):
         try:
             if self.tag in [Tag.SMARTCOSTLIMIT, Tag.SMARTFEEDINPRIORITYLIMIT, Tag.BATTERYGRIDCHARGELIMIT, Tag.BATTERYGRIDDISCHARGELIMIT]:
                 await self.coordinator.async_write_tag(self.tag, round(float(value), 3), self)
-            elif self.tag == Tag.SOLARSHARE:
+            elif self.tag in [Tag.SOLARSHARE]:
                 # fucking HA translation keys!
                 await self.coordinator.async_write_tag(self.tag, int(value)/100 if int(value) > 0 else 0, self)
+            elif self.tag in [Tag.OPTIMIZERPROFILEPERCENTILE]:
+                await self.coordinator.async_write_tag(self.tag, int(value)/100 if int(value) > 0 else None, self)
             else:
                 await self.coordinator.async_write_tag(self.tag, int(value), self)
 

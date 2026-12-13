@@ -10,6 +10,16 @@
           "unit_id": "Unit-ID",
           "device_version": "Geräteversion"
         }
+      },
+      "reconfigure": {
+        "title": "Marstek Venus Modbus neu konfigurieren",
+        "description": "Geräteversion korrigieren oder Modbus-TCP-Verbindung ändern",
+        "data": {
+          "host": "IP-Adresse",
+          "port": "Port",
+          "unit_id": "Unit-ID",
+          "device_version": "Geräteversion"
+        }
       }
     },
     "error": {
@@ -19,13 +29,27 @@
       "invalid_host": "Ungültiger Host oder IP-Adresse",
       "invalid_unit_id": "Ungültige Modbus Unit-ID (muss 1-255 sein)",
       "unit_id_no_response": "Keine Antwort von Unit-ID. Prüfen Sie, ob das Gerät diese Unit-ID verwendet",
-      "cannot_connect": "Verbindung zum Gerät nicht möglich"
+      "cannot_connect": "Verbindung zum Gerät nicht möglich",
+      "invalid_port": "Ungültiger Port (muss 1-65535 sein)",
+      "unknown": "Unerwarteter Fehler"
     },
     "abort": {
-      "already_configured": "Dieses Gerät ist bereits konfiguriert"
+      "already_configured": "Dieses Gerät ist bereits konfiguriert",
+      "reauth_successful": "Die Geräteversion wurde aktualisiert"
     }
   },
   "options": {
+    "error": {
+      "permission_denied": "Zugriff verweigert",
+      "connection_refused": "Verbindung abgelehnt",
+      "timed_out": "Zeitüberschreitung der Verbindung",
+      "invalid_host": "Ungültiger Host oder IP-Adresse",
+      "invalid_unit_id": "Ungültige Modbus Unit-ID (muss 1-255 sein)",
+      "unit_id_no_response": "Keine Antwort von Unit-ID. Prüfen Sie, ob das Gerät diese Unit-ID verwendet",
+      "cannot_connect": "Verbindung zum Gerät nicht möglich",
+      "invalid_port": "Ungültiger Port (muss 1-65535 sein)",
+      "unknown": "Unerwarteter Fehler"
+    },
     "step": {
       "init": {
         "title": "Sensor-Scanintervalle konfigurieren",
@@ -56,7 +80,8 @@
         "data": {
           "host": "IP-Adresse",
           "port": "Port",
-          "unit_id": "Unit-ID"
+          "unit_id": "Unit-ID",
+          "device_version": "Geräteversion"
         }
       }
     }
@@ -80,6 +105,9 @@
       },
       "firmware_version": {
         "name": "Firmware-Version"
+      },
+      "vms_version": {
+        "name": "VMS-Version"
       },
       "comm_module_firmware": {
         "name": "Kommunikationsmodul-Firmware"

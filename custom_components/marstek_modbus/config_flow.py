@@ -5,6 +5,7 @@ import socket
 
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.components.modbus import async_get_temporary_unit
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.helpers.translation import async_get_translations
@@ -17,10 +18,18 @@ from .const import (
     DOMAIN,
     SUPPORTED_VERSIONS,
 )
+from .coordinator import scan_intervals
 _LOGGER = logging.getLogger(__name__)
 
 CONF_DEVICE_VERSION = "device_version"
 CONF_UNIT_ID = "unit_id"
+
+
+async def async_resolve_host(host: str) -> str:
+    """Resolve a hostname outside Home Assistant's event loop."""
+    loop = asyncio.get_running_loop()
+    return await loop.run_in_executor(None, socket.gethostbyname, host)
+
 
 # Schema constants for reusable form definitions
 SCHEMA_HOST_BASE = vol.Schema(
@@ -90,9 +99,9 @@ class MarstekConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     errors=errors,
                 )
 
-            # Validate the host by resolving it to an IP address
+            # Resolve hostnames off the event loop.
             try:
-                socket.gethostbyname(host)
+                await async_resolve_host(host)
             except (socket.gaierror, TypeError):
                 errors["base"] = "invalid_host"
             else:
@@ -195,6 +204,54 @@ class MarstekConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             description_placeholders=description_placeholders,
         )
 
+    async def async_step_reconfigure(self, user_input=None):
+        """Reconfigure connection details and device model."""
+        entry = self._get_reconfigure_entry()
+        errors = {}
+        defaults = {
+            CONF_HOST: entry.data.get(CONF_HOST, ""),
+            CONF_PORT: entry.data.get(CONF_PORT, DEFAULT_PORT),
+            CONF_UNIT_ID: entry.data.get(CONF_UNIT_ID, DEFAULT_UNIT_ID),
+            CONF_DEVICE_VERSION: entry.data.get(
+                CONF_DEVICE_VERSION, SUPPORTED_VERSIONS[0]
+            ),
+        }
+
+        if user_input is not None:
+            host = user_input[CONF_HOST]
+            port = int(user_input[CONF_PORT])
+            unit_id = int(user_input[CONF_UNIT_ID])
+            device_version = user_input[CONF_DEVICE_VERSION]
+
+            if not 1 <= port <= 65535:
+                errors["base"] = "invalid_port"
+            elif not 1 <= unit_id <= 255:
+                errors["base"] = "invalid_unit_id"
+            else:
+                errors["base"] = await async_test_modbus_connection(
+                    self.hass, host, port, unit_id
+                )
+                if not errors["base"]:
+                    return self.async_update_reload_and_abort(
+                        entry,
+                        data_updates={
+                            CONF_HOST: host,
+                            CONF_PORT: port,
+                            CONF_UNIT_ID: unit_id,
+                            CONF_DEVICE_VERSION: device_version,
+                        },
+                    )
+
+        schema = SCHEMA_HOST_BASE.extend(
+            {vol.Required(CONF_DEVICE_VERSION): vol.In(SUPPORTED_VERSIONS)}
+        )
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=self.add_suggested_values_to_schema(schema, user_input or defaults),
+            errors=errors,
+            last_step=True,
+        )
+
     @staticmethod
     def async_get_options_flow(config_entry):
         """Get the options flow for this handler."""
@@ -243,9 +300,8 @@ class MarstekOptionsFlow(config_entries.OptionsFlow):
         lowest = min((user_input or defaults).values())
 
         if user_input is not None:
-            coordinator = self.hass.data.get(DOMAIN, {}).get(config.entry_id)
-            if coordinator:
-                coordinator._update_scan_intervals(user_input)
+            if config.state is ConfigEntryState.LOADED:
+                config.runtime_data.set_scan_intervals(scan_intervals(user_input))
 
             # Save and return to menu
             self.hass.config_entries.async_update_entry(
@@ -283,12 +339,16 @@ class MarstekOptionsFlow(config_entries.OptionsFlow):
             CONF_UNIT_ID: config.options.get(
                 CONF_UNIT_ID, config.data.get(CONF_UNIT_ID, DEFAULT_UNIT_ID)
             ),
+            CONF_DEVICE_VERSION: config.data.get(
+                CONF_DEVICE_VERSION, SUPPORTED_VERSIONS[0]
+            ),
         }
 
         if user_input is not None:
             host = user_input.get(CONF_HOST)
             port = user_input.get(CONF_PORT)
             unit_id = user_input.get(CONF_UNIT_ID)
+            device_version = user_input.get(CONF_DEVICE_VERSION)
 
             # Validate ranges
             if not (1 <= int(port) <= 65535):
@@ -307,16 +367,20 @@ class MarstekOptionsFlow(config_entries.OptionsFlow):
                     new_data[CONF_HOST] = host
                     new_data[CONF_PORT] = int(port)
                     new_data[CONF_UNIT_ID] = int(unit_id)
+                    new_data[CONF_DEVICE_VERSION] = device_version
                     self.hass.config_entries.async_update_entry(
                         config, data=new_data
                     )
                     self.hass.config_entries.async_schedule_reload(config.entry_id)
                     return await self.async_step_menu()
 
+        connection_schema = SCHEMA_HOST_BASE.extend(
+            {vol.Required(CONF_DEVICE_VERSION): vol.In(SUPPORTED_VERSIONS)}
+        )
         return self.async_show_form(
             step_id="connection",
             data_schema=self.add_suggested_values_to_schema(
-                SCHEMA_HOST_BASE, defaults
+                connection_schema, defaults
             ),
             errors=errors,
             last_step=True,
