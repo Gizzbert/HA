@@ -167,7 +167,6 @@
     - input_boolean.dresser
     - switch.wifi_stopcontact_6_none
     - switch.sf501b
-    - input_boolean.christmas_tree
     trigger: state
   actions:
   - choose:
@@ -195,15 +194,6 @@
       sequence:
       - target:
           entity_id: input_boolean.dresser
-        action: '{% if trigger.to_state.state == ''on'' %}input_boolean.turn_on{%
-          else %}input_boolean.turn_off{% endif %}'
-    - conditions:
-      - condition: template
-        value_template: '{{ trigger.to_state.state != states(''input_boolean.christmas_tree'')
-          }}'
-      sequence:
-      - target:
-          entity_id: input_boolean.christmas_tree
         action: '{% if trigger.to_state.state == ''on'' %}input_boolean.turn_on{%
           else %}input_boolean.turn_off{% endif %}'
 
@@ -385,7 +375,7 @@
 
 - id: '1765522041369'
   alias: 'Lights: Xmas'
-  description: Zet input_boolean.xmaslights aan om 06:39 en 15:00, uit om 10:00 en 00:30
+  description: Zet input_boolean.xmaslights en input_boolean.christmas_tree aan om 06:39 en 15:00, uit om 10:00 en 00:30
   triggers:
   - trigger: time
     at: '06:39:00'
@@ -402,7 +392,9 @@
   actions:
   - action: input_boolean.turn_{{ trigger.id }}
     target:
-      entity_id: input_boolean.xmaslights
+      entity_id:
+      - input_boolean.xmaslights
+      - input_boolean.christmas_tree
   mode: single
 
 - id: '1765522927376'
