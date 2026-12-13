@@ -418,34 +418,19 @@
 
 - id: '1765522927376'
   alias: 'Lights: master switch Xmaslights'
-  description: any change to device will reflect on boolean state and vv for helper
-    and switch
+  description: Houdt input_boolean.xmaslights en switch.wifi_stopcontact_9 synchroon
   triggers:
   - trigger: state
     entity_id:
     - input_boolean.xmaslights
-    - switch.wifi_stopcontact_8
-  conditions: []
+    - switch.wifi_stopcontact_9
+    to: [ 'on', 'off' ]
   actions:
-  - choose:
-    - conditions:
-      - condition: template
-        value_template: '{{ trigger.to_state.state != states(''switch.wifi_stopcontact_8'')
-          }}'
-      sequence:
-      - action: "{% if trigger.to_state.state == 'on' %}\n  switch.turn_on\n{% else
-          %}\n  switch.turn_off\n{% endif %}\n"
-        target:
-          entity_id: switch.wifi_stopcontact_8
-    - conditions:
-      - condition: template
-        value_template: '{{ trigger.to_state.state != states(''input_boolean.xmaslights'')
-          }}'
-      sequence:
-      - action: "{% if trigger.to_state.state == 'on' %}\n  input_boolean.turn_on\n{%
-          else %}\n  input_boolean.turn_off\n{% endif %}\n"
-        target:
-          entity_id: input_boolean.xmaslights
+  - action: homeassistant.turn_{{ trigger.to_state.state }}
+    target:
+      entity_id: >
+        {{ 'switch.wifi_stopcontact_9' if trigger.entity_id == 'input_boolean.xmaslights'
+           else 'input_boolean.xmaslights' }}
   mode: single
 
 - id: tuinkamer_party_lights_bij_beweging
