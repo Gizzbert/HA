@@ -385,35 +385,24 @@
 
 - id: '1765522041369'
   alias: 'Lights: Xmas'
-  description: ''
+  description: Zet input_boolean.xmaslights aan om 06:39 en 15:00, uit om 10:00 en 00:30
   triggers:
   - trigger: time
-    at: 06:39:00
+    at: '06:39:00'
+    id: 'on'
   - trigger: time
     at: '15:00:00'
-  conditions: []
+    id: 'on'
+  - trigger: time
+    at: '10:00:00'
+    id: 'off'
+  - trigger: time
+    at: '00:30:00'
+    id: 'off'
   actions:
-  - action: input_boolean.turn_on
+  - action: input_boolean.turn_{{ trigger.id }}
     target:
-      entity_id:
-      - input_boolean.dresser
-      - input_boolean.party_lights
-      - input_boolean.xmaslights
-      - input_boolean.xmas_override
-    data: {}
-  - wait_for_trigger:
-    - trigger: time
-      at: '10:00:00'
-    - trigger: time
-      at: 00:30:00
-  - action: input_boolean.turn_off
-    target:
-      entity_id:
-      - input_boolean.dresser
-      - input_boolean.party_lights
-      - input_boolean.xmaslights
-      - input_boolean.xmas_override
-    data: {}
+      entity_id: input_boolean.xmaslights
   mode: single
 
 - id: '1765522927376'
