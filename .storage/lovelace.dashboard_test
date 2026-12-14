@@ -553,314 +553,232 @@
         },
         {
           "type": "sections",
-          "max_columns": 4,
+          "max_columns": 3,
           "icon": "mdi:home-battery-outline",
           "path": "marstek",
           "title": "Marstek",
           "sections": [
             {
               "type": "grid",
+              "column_span": 1,
               "cards": [
                 {
                   "type": "heading",
                   "heading_style": "subtitle",
-                  "heading": "Marstek Total"
+                  "heading": "1 · Now"
                 },
                 {
-                  "output": true,
-                  "battery": true,
-                  "production": true,
-                  "settings": true,
-                  "solar": true,
-                  "icon": true,
-                  "compact": false,
-                  "max_input_power": 2500,
-                  "max_input_power2": 600,
-                  "max_input_power3": 600,
-                  "max_input_power4": 600,
-                  "entities": {
-                    "battery_percentage": "sensor.evcc_marstek_totaal_soc",
-                    "battery_capacity": "sensor.marstek_total_stored_energy",
-                    "solar_power": "sensor.total_solar_power",
-                    "p1_power": "sensor.electricity_meter_power_consumption",
-                    "p2_power": "sensor.electricity_meter_power_production",
-                    "output_power": "sensor.marstek_combined_grid_power",
-                    "production_today": "sensor.marstek_total_discharging_energy_today"
-                  },
-                  "type": "custom:b2500d-card",
-                  "name": "Marstek Total"
-                }
-              ]
-            },
-            {
-              "type": "grid",
-              "cards": [
-                {
-                  "type": "heading",
-                  "heading_style": "subtitle",
-                  "heading": "Marstek Detail"
+                  "type": "gauge",
+                  "entity": "sensor.evcc_marstek_totaal_soc",
+                  "name": "Total battery",
+                  "min": 0,
+                  "max": 100,
+                  "needle": true
                 },
                 {
-                  "output": true,
-                  "battery": true,
-                  "production": true,
-                  "settings": true,
-                  "solar": false,
-                  "icon": true,
-                  "compact": true,
-                  "horizontal": false,
-                  "max_input_power": 2500,
-                  "max_input_power2": 600,
-                  "max_input_power3": 600,
-                  "max_input_power4": 600,
-                  "entities": {
-                    "battery_percentage": "sensor.evcc_marstek_alpha_soc",
-                    "battery_capacity": "sensor.marstek_venus_e_3_0_alpha_available_capacity",
-                    "solar_power": "sensor.total_solar_power",
-                    "p1_power": "sensor.electricity_meter_power_production",
-                    "p2_power": "sensor.electricity_meter_power_consumption",
-                    "output_power": "sensor.evcc_marstek_alpha_power",
-                    "production_today": "sensor.marstek_venus_alpha_modbus_dagelijkse_ontlaadenergie"
-                  },
-                  "type": "custom:b2500d-card",
-                  "name": "Marstek Venus Alpha"
-                },
-                {
-                  "output": true,
-                  "battery": true,
-                  "production": true,
-                  "settings": true,
-                  "solar": false,
-                  "icon": true,
-                  "compact": true,
-                  "horizontal": false,
-                  "max_input_power": 2500,
-                  "max_input_power2": 600,
-                  "max_input_power3": 600,
-                  "max_input_power4": 600,
-                  "entities": {
-                    "battery_percentage": "sensor.evcc_marstek_beta_soc",
-                    "battery_capacity": "sensor.marstek_venus_beta_modbus_opgeslagen_energie",
-                    "solar_power": "sensor.total_solar_power",
-                    "p1_power": "sensor.electricity_meter_power_production",
-                    "p2_power": "sensor.electricity_meter_power_consumption",
-                    "output_power": "sensor.evcc_marstek_beta_power",
-                    "production_today": "sensor.marstek_venus_beta_modbus_dagelijkse_ontlaadenergie"
-                  },
-                  "type": "custom:b2500d-card",
-                  "name": "Marstek Venus Beta"
-                },
-                {
-                  "type": "custom:apexcharts-card",
-                  "graph_span": "1d",
-                  "header": {
-                    "show": true,
-                    "title": "Marstek total battery state"
-                  },
-                  "apex_config": {
-                    "chart": {
-                      "height": 200
-                    },
-                    "fill": {
-                      "opacity": 5
-                    },
-                    "yaxis": [
-                      {
-                        "min": 0,
-                        "max": 100,
-                        "decimalsInFloat": 0
-                      }
-                    ],
-                    "annotations": {
-                      "yaxis": [
-                        {
-                          "y": 0,
-                          "y2": 20,
-                          "fillColor": "#FF0000",
-                          "opacity": 0.1
-                        },
-                        {
-                          "y": 20,
-                          "y2": 50,
-                          "fillColor": "#FFA500",
-                          "opacity": 0.1
-                        },
-                        {
-                          "y": 50,
-                          "y2": 100,
-                          "fillColor": "#00FF00",
-                          "opacity": 0.1
-                        }
-                      ]
-                    }
-                  },
-                  "series": [
+                  "type": "glance",
+                  "state_color": false,
+                  "entities": [
                     {
-                      "entity": "sensor.evcc_marstek_totaal_soc",
-                      "name": "Battery SoC",
-                      "type": "line",
-                      "stroke_width": 1,
-                      "color": "#000000",
-                      "group_by": {
-                        "func": "last",
-                        "duration": "30m"
-                      }
+                      "entity": "sensor.evcc_marstek_alpha_soc",
+                      "name": "Alpha"
+                    },
+                    {
+                      "entity": "sensor.evcc_marstek_beta_soc",
+                      "name": "Beta"
                     }
                   ]
                 },
                 {
-                  "type": "history-graph",
+                  "type": "entities",
+                  "state_color": false,
                   "entities": [
                     {
-                      "entity": "sensor.evcc_marstek_alpha_power",
-                      "name": "Alpha"
+                      "entity": "sensor.marstek_combined_total_grid_import_clean",
+                      "name": "Marstek geladen (EVCC)"
                     },
                     {
-                      "entity": "sensor.evcc_marstek_beta_power",
-                      "name": "Beta"
+                      "entity": "sensor.marstek_combined_total_grid_export_clean",
+                      "name": "Marstek ontladen (EVCC)"
                     }
-                  ],
-                  "title": "Battery power (+ = discharge)",
-                  "hours_to_show": 24
+                  ]
                 }
               ]
             },
             {
               "type": "grid",
+              "column_span": 1,
               "cards": [
                 {
                   "type": "heading",
                   "heading_style": "subtitle",
-                  "heading": "Marstek State Of Charge"
+                  "heading": "2 · Per battery"
+                },
+                {
+                  "type": "grid",
+                  "columns": 2,
+                  "square": false,
+                  "cards": [
+                    {
+                      "type": "tile",
+                      "entity": "sensor.evcc_marstek_alpha_soc",
+                      "name": "Venus Alpha",
+                      "icon": "mdi:home-battery-outline",
+                      "color": "blue",
+                      "vertical": false
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.evcc_marstek_alpha_power",
+                      "name": "Alpha power (+ = discharge)",
+                      "icon": "mdi:lightning-bolt",
+                      "color": "blue",
+                      "vertical": false
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.evcc_marstek_beta_soc",
+                      "name": "Venus Beta",
+                      "icon": "mdi:home-battery-outline",
+                      "color": "teal",
+                      "vertical": false
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.evcc_marstek_beta_power",
+                      "name": "Beta power (+ = discharge)",
+                      "icon": "mdi:lightning-bolt",
+                      "color": "teal",
+                      "vertical": false
+                    }
+                  ]
                 },
                 {
                   "type": "custom:apexcharts-card",
-                  "graph_span": "1d",
+                  "section_mode": true,
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 5
+                  },
+                  "graph_span": "24h",
                   "header": {
                     "show": true,
-                    "title": "Marstek Venus Alpha"
+                    "title": "Both batteries — last 24 h (+ = discharge)",
+                    "show_states": true,
+                    "colorize_states": true,
+                    "size": "small"
                   },
+                  "yaxis": [
+                    {
+                      "id": "soc",
+                      "min": 0,
+                      "max": 100,
+                      "decimals": 0,
+                      "apex_config": {
+                        "title": {
+                          "text": "SoC %"
+                        }
+                      }
+                    },
+                    {
+                      "id": "power",
+                      "opposite": true,
+                      "decimals": 0,
+                      "apex_config": {
+                        "title": {
+                          "text": "W (+ discharge)"
+                        },
+                        "forceNiceScale": true
+                      }
+                    }
+                  ],
                   "apex_config": {
                     "chart": {
-                      "height": 110
+                      "height": 260
                     },
-                    "fill": {
-                      "opacity": 5
+                    "legend": {
+                      "position": "bottom"
                     },
-                    "yaxis": [
-                      {
-                        "min": 0,
-                        "max": 100,
-                        "decimalsInFloat": 0
+                    "xaxis": {
+                      "labels": {
+                        "datetimeUTC": false
                       }
-                    ],
-                    "annotations": {
-                      "yaxis": [
-                        {
-                          "y": 0,
-                          "y2": 20,
-                          "fillColor": "#FF0000",
-                          "opacity": 0.1
-                        },
-                        {
-                          "y": 20,
-                          "y2": 50,
-                          "fillColor": "#FFA500",
-                          "opacity": 0.1
-                        },
-                        {
-                          "y": 50,
-                          "y2": 100,
-                          "fillColor": "#00FF00",
-                          "opacity": 0.1
-                        }
-                      ]
+                    },
+                    "tooltip": {
+                      "x": {
+                        "format": "HH:mm"
+                      }
                     }
                   },
                   "series": [
                     {
                       "entity": "sensor.evcc_marstek_alpha_soc",
-                      "name": "Battery SoC",
+                      "name": "Alpha SoC",
                       "type": "line",
-                      "stroke_width": 1,
-                      "color": "#000000",
+                      "color": "#2c6fad",
+                      "stroke_width": 2,
+                      "curve": "smooth",
+                      "yaxis_id": "soc",
+                      "extend_to": "now",
                       "group_by": {
                         "func": "last",
-                        "duration": "30m"
+                        "duration": "15m"
                       }
-                    }
-                  ]
-                },
-                {
-                  "type": "custom:apexcharts-card",
-                  "graph_span": "1d",
-                  "header": {
-                    "show": true,
-                    "title": "Marstek Venus Beta"
-                  },
-                  "apex_config": {
-                    "chart": {
-                      "height": 110
                     },
-                    "fill": {
-                      "opacity": 5
-                    },
-                    "yaxis": [
-                      {
-                        "min": 0,
-                        "max": 100,
-                        "decimalsInFloat": 0
-                      }
-                    ],
-                    "annotations": {
-                      "yaxis": [
-                        {
-                          "y": 0,
-                          "y2": 20,
-                          "fillColor": "#FF0000",
-                          "opacity": 0.1
-                        },
-                        {
-                          "y": 20,
-                          "y2": 50,
-                          "fillColor": "#FFA500",
-                          "opacity": 0.1
-                        },
-                        {
-                          "y": 50,
-                          "y2": 100,
-                          "fillColor": "#00FF00",
-                          "opacity": 0.1
-                        }
-                      ]
-                    }
-                  },
-                  "series": [
                     {
                       "entity": "sensor.evcc_marstek_beta_soc",
-                      "name": "Battery SoC",
+                      "name": "Beta SoC",
                       "type": "line",
-                      "stroke_width": 1,
-                      "color": "#000000",
+                      "color": "#2a9a8f",
+                      "stroke_width": 2,
+                      "curve": "smooth",
+                      "yaxis_id": "soc",
+                      "extend_to": "now",
                       "group_by": {
                         "func": "last",
-                        "duration": "30m"
+                        "duration": "15m"
+                      }
+                    },
+                    {
+                      "entity": "sensor.evcc_marstek_alpha_power",
+                      "name": "Alpha power",
+                      "type": "line",
+                      "color": "#8ea0b0",
+                      "stroke_width": 2,
+                      "curve": "smooth",
+                      "yaxis_id": "power",
+                      "extend_to": "now",
+                      "group_by": {
+                        "func": "avg",
+                        "duration": "15m"
+                      }
+                    },
+                    {
+                      "entity": "sensor.evcc_marstek_beta_power",
+                      "name": "Beta power",
+                      "type": "line",
+                      "color": "#5c6d7e",
+                      "stroke_width": 2,
+                      "curve": "smooth",
+                      "yaxis_id": "power",
+                      "extend_to": "now",
+                      "group_by": {
+                        "func": "avg",
+                        "duration": "15m"
                       }
                     }
                   ]
-                },
-                {
-                  "type": "energy-usage-graph"
                 }
               ]
             },
             {
               "type": "grid",
+              "column_span": 1,
               "cards": [
                 {
                   "type": "heading",
                   "heading_style": "subtitle",
-                  "heading": "Current Usage and Return"
+                  "heading": "3 · Net power & sources"
                 },
                 {
                   "type": "vertical-stack",
@@ -880,9 +798,9 @@
                         },
                         {
                           "graph": "line",
-                          "name": "Battery power",
+                          "name": "Battery power (+ = discharge)",
                           "type": "sensor",
-                          "entity": "sensor.marstek_combined_grid_power",
+                          "entity": "sensor.marstek_combined_discharge_power",
                           "detail": 1,
                           "limits": null,
                           "max": 700,
@@ -893,258 +811,177 @@
                   ]
                 },
                 {
-                  "type": "statistics-graph",
-                  "entities": [
-                    "sensor.grid_power_net"
-                  ],
-                  "title": "Net Power",
-                  "period": "5minute",
-                  "chart_type": "bar",
-                  "stat_types": [
-                    "mean",
-                    "min",
-                    "max"
-                  ]
-                },
-                {
-                  "type": "custom:apexcharts-card",
-                  "header": {
-                    "show": true,
-                    "title": "NextEnergy electricity price — all-in",
-                    "show_states": true,
-                    "colorize_states": true
-                  },
-                  "graph_span": "20h",
-                  "span": {
-                    "start": "hour",
-                    "offset": "-2h"
-                  },
-                  "now": {
-                    "show": true,
-                    "label": "Now"
-                  },
-                  "color_list": [
-                    "#00a3bd"
-                  ],
-                  "apex_config": {
-                    "chart": {
-                      "height": 260
-                    },
-                    "plotOptions": {
-                      "bar": {
-                        "columnWidth": "75%"
-                      }
-                    },
-                    "dataLabels": {
-                      "enabled": false
-                    },
-                    "xaxis": {
-                      "labels": {
-                        "datetimeUTC": false
-                      }
-                    },
-                    "yaxis": {
-                      "decimalsInFloat": 2
-                    },
-                    "tooltip": {
-                      "x": {
-                        "format": "HH:mm"
-                      }
-                    }
-                  },
-                  "series": [
-                    {
-                      "entity": "sensor.nextenergy_prices_today",
-                      "name": "All-in",
-                      "type": "column",
-                      "unit": "EUR/kWh",
-                      "float_precision": 4,
-                      "show": {
-                        "in_header": false
-                      },
-                      "data_generator": "return (entity.attributes.prices || []).map((item) => [\n  new Date(item.start).getTime(),\n  Number(item.price)\n]);\n"
-                    },
-                    {
-                      "entity": "sensor.nextenergy_electricity_all_in",
-                      "name": "Nu",
-                      "unit": "EUR/kWh",
-                      "float_precision": 4,
-                      "color": "#00a3bd",
-                      "show": {
-                        "in_header": "raw",
-                        "in_chart": false
-                      }
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "grid",
-              "cards": [
-                {
-                  "type": "heading",
-                  "heading_style": "subtitle",
-                  "heading": "Power Sources"
-                },
-                {
                   "type": "power-sources-graph"
                 }
               ]
             },
             {
               "type": "grid",
+              "column_span": 3,
               "cards": [
                 {
+                  "type": "heading",
+                  "heading_style": "subtitle",
+                  "heading": "4 · Prices: now and the next 12 h"
+                },
+                {
                   "type": "custom:apexcharts-card",
-                  "graph_span": "14h",
+                  "section_mode": true,
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 7
+                  },
+                  "graph_span": "2d",
                   "span": {
-                    "start": "hour",
-                    "offset": "-3h"
+                    "start": "day"
                   },
                   "now": {
                     "show": true,
-                    "label": "Nu"
+                    "label": "Now",
+                    "color": "#334155"
                   },
                   "header": {
                     "show": true,
+                    "title": "[[[\nconst priceState = states['sensor.electricity_price_eur_kwh'];\nconst priceList = (priceState && priceState.attributes && priceState.attributes.prices) || [];\nconst tomorrowMark = new Date();\ntomorrowMark.setHours(24, 0, 0, 0);\nconst tomorrowMs = tomorrowMark.getTime();\nlet hasTomorrow = false;\nfor (const item of priceList) {\n  if (item && new Date(item.start).getTime() >= tomorrowMs) {\n    hasTomorrow = true;\n    break;\n  }\n}\nreturn hasTomorrow\n  ? 'NextEnergy — all-in import price'\n  : 'NextEnergy — all-in import price (tomorrow not published yet)';\n]]]",
                     "show_states": true,
-                    "colorize_states": true
+                    "colorize_states": true,
+                    "states_align": "spread",
+                    "size": "medium"
                   },
                   "yaxis": [
                     {
                       "decimals": 2,
-                      "min": 0,
-                      "max": "|+0.10|"
+                      "min": "[[[ return Math.min(value, 0); ]]]",
+                      "max": "|+0.03|",
+                      "apex_config": {
+                        "forceNiceScale": true,
+                        "title": {
+                          "text": "EUR/kWh"
+                        }
+                      }
                     }
                   ],
+                  "apex_config": {
+                    "chart": {
+                      "height": 340
+                    },
+                    "plotOptions": {
+                      "bar": {
+                        "columnWidth": "80%"
+                      }
+                    },
+                    "dataLabels": {
+                      "enabled": false
+                    },
+                    "legend": {
+                      "position": "bottom"
+                    },
+                    "xaxis": {
+                      "labels": {
+                        "datetimeUTC": false
+                      }
+                    },
+                    "tooltip": {
+                      "x": {
+                        "format": "dd MMM HH:mm"
+                      }
+                    },
+                    "annotations": {
+                      "xaxis": [
+                        {
+                          "x": "[[[\nconst priceState = states['sensor.electricity_price_eur_kwh'];\nvoid priceState;\nconst mark = new Date();\nmark.setHours(0, 0, 0, 0);\nmark.setDate(mark.getDate() + 1);\nmark.setHours(0, 0, 0, 0);\nreturn mark.getTime();\n]]]",
+                          "x2": "[[[\nconst priceState = states['sensor.electricity_price_eur_kwh'];\nvoid priceState;\nconst mark = new Date();\nmark.setHours(0, 0, 0, 0);\nmark.setDate(mark.getDate() + 2);\nmark.setHours(0, 0, 0, 0);\nreturn mark.getTime();\n]]]",
+                          "fillColor": "#5f8f99",
+                          "opacity": 0.07,
+                          "borderColor": "#7f9aab",
+                          "label": {
+                            "text": "Tomorrow",
+                            "borderColor": "#7f9aab",
+                            "style": {
+                              "color": "#3d5568",
+                              "background": "#eef3f6"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
                   "series": [
                     {
-                      "entity": "sensor.current_electricity_price_all_in",
+                      "entity": "sensor.electricity_price_eur_kwh",
+                      "name": "All-in · blue today, teal tomorrow, grey past",
+                      "type": "column",
+                      "color": "#2c6fad",
+                      "stroke_width": 0,
+                      "float_precision": 3,
+                      "unit": "EUR/kWh",
                       "show": {
-                        "in_header": "raw",
+                        "in_header": false,
                         "legend_value": false
                       },
-                      "stroke_width": 2,
-                      "float_precision": 4,
-                      "type": "column",
-                      "opacity": 0.3,
-                      "color": "#03b2cb",
-                      "data_generator": "return entity.attributes.prices.map((record, index) => {\n  return [record.from, record.price];\n});\n"
-                    }
-                  ]
-                },
-                {
-                  "type": "heading",
-                  "heading_style": "subtitle",
-                  "icon": "",
-                  "heading": "Real-time energy usage"
-                },
-                {
-                  "type": "custom:apexcharts-card",
-                  "graph_span": "1d",
-                  "show": {
-                    "last_updated": true
-                  },
-                  "header": {
-                    "standard_format": false,
-                    "show": true,
-                    "show_states": true,
-                    "colorize_states": true
-                  },
-                  "apex_config": {
-                    "fill": {
-                      "type": "solid",
-                      "opacity": 0.3
-                    },
-                    "yaxis": [
-                      {
-                        "id": "first",
-                        "forceNiceScale": true,
-                        "decimalsInFloat": 3
-                      }
-                    ],
-                    "annotations": {
-                      "yaxis": [
-                        {
-                          "y": 0,
-                          "borderColor": "#FFFFFF",
-                          "borderWidth": 2
-                        }
-                      ]
-                    }
-                  },
-                  "series": [
-                    {
-                      "entity": "sensor.net_energy_positive",
-                      "name": "Verbruik",
-                      "type": "area",
-                      "color": "#FFA500",
-                      "stroke_width": 2,
-                      "group_by": {
-                        "func": "last",
-                        "duration": "30m"
-                      }
+                      "data_generator": "const prices = [];\nfor (const item of entity.attributes.prices || []) {\n  if (!item) continue;\n  const slotStart = new Date(item.start).getTime();\n  const slotEndRaw = new Date(item.end).getTime();\n  const price = Number(item.price);\n  if (!Number.isFinite(slotStart) || !Number.isFinite(price)) continue;\n  prices.push({\n    slotStart,\n    slotEnd: Number.isFinite(slotEndRaw) ? slotEndRaw : slotStart + 15 * 60 * 1000,\n    price,\n  });\n}\nif (!prices.length) return [];\nlet lo = prices[0].price;\nlet hi = prices[0].price;\nfor (const point of prices) {\n  if (point.price < lo) lo = point.price;\n  if (point.price > hi) hi = point.price;\n}\nconst nowMs = Date.now();\nconst tomorrowMark = new Date();\ntomorrowMark.setHours(24, 0, 0, 0);\nconst tomorrowMs = tomorrowMark.getTime();\nconst mix = (from, to, t) => from.map((channel, index) => Math.round(channel + (to[index] - channel) * t));\nconst asRgb = (channels) => `rgb(${channels[0]}, ${channels[1]}, ${channels[2]})`;\nconst asRgba = (channels, alpha) => `rgba(${channels[0]}, ${channels[1]}, ${channels[2]}, ${alpha})`;\nconst todayLow = [186, 199, 210];\nconst todayHigh = [30, 78, 122];\nconst tomorrowLow = [186, 210, 208];\nconst tomorrowHigh = [26, 112, 118];\nconst pastLow = [214, 218, 222];\nconst pastHigh = [164, 174, 184];\nreturn prices.map((point) => {\n  const t = hi === lo ? 0.55 : Math.min(1, Math.max(0, (point.price - lo) / (hi - lo)));\n  const isTomorrow = point.slotStart >= tomorrowMs;\n  const isPast = point.slotEnd <= nowMs;\n  let fillColor;\n  if (isPast) fillColor = asRgba(mix(pastLow, pastHigh, t), 0.55);\n  else if (isTomorrow) fillColor = asRgb(mix(tomorrowLow, tomorrowHigh, t));\n  else fillColor = asRgb(mix(todayLow, todayHigh, t));\n  return { x: point.slotStart, y: point.price, fillColor };\n});"
                     },
                     {
-                      "entity": "sensor.net_energy_negative",
-                      "name": "Teruglevering",
-                      "type": "area",
-                      "color": "#00FF00",
-                      "stroke_width": 2,
-                      "group_by": {
-                        "func": "last",
-                        "duration": "30m"
-                      }
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "grid",
-              "cards": [
-                {
-                  "type": "heading",
-                  "heading_style": "subtitle",
-                  "heading": "Smart Meter Totals"
-                },
-                {
-                  "type": "vertical-stack",
-                  "cards": [
+                      "entity": "sensor.electricity_price_eur_kwh",
+                      "name": "Now",
+                      "color": "#24567a",
+                      "float_precision": 3,
+                      "unit": "EUR/kWh",
+                      "show": {
+                        "in_chart": false,
+                        "in_header": true,
+                        "in_legend": false,
+                        "in_tooltip": false
+                      },
+                      "data_generator": "const price = Number(entity.state);\nif (!Number.isFinite(price)) return [];\nreturn [[Date.now(), price]];"
+                    },
                     {
-                      "type": "entities",
-                      "entities": [
-                        {
-                          "entity": "sensor.electricity_meter_energy_consumption_tarif_1",
-                          "icon": "mdi:lightning-bolt",
-                          "secondary_info": "none"
-                        },
-                        {
-                          "entity": "sensor.electricity_meter_energy_consumption_tarif_2"
-                        },
-                        {
-                          "entity": "sensor.electricity_meter_energy_production_tarif_1"
-                        },
-                        {
-                          "entity": "sensor.electricity_meter_energy_production_tarif_2"
-                        },
-                        {
-                          "entity": "sensor.marstek_combined_total_grid_import_clean",
-                          "name": "Marstek geladen (EVCC)"
-                        },
-                        {
-                          "entity": "sensor.marstek_combined_total_grid_export_clean",
-                          "name": "Marstek ontladen (EVCC)"
-                        }
-                      ]
+                      "entity": "sensor.electricity_price_eur_kwh",
+                      "name": "[[[\nconst priceState = states['sensor.electricity_price_eur_kwh'];\nconst priceList = (priceState && priceState.attributes && priceState.attributes.prices) || [];\nconst nowMs = Date.now();\nconst horizon = nowMs + 12 * 60 * 60 * 1000;\nlet best = null;\nfor (const item of priceList) {\n  if (!item) continue;\n  const slotStart = new Date(item.start).getTime();\n  const slotEndRaw = new Date(item.end).getTime();\n  const price = Number(item.price);\n  if (!Number.isFinite(slotStart) || !Number.isFinite(price)) continue;\n  const slotEnd = Number.isFinite(slotEndRaw) ? slotEndRaw : slotStart + 15 * 60 * 1000;\n  if (slotEnd <= nowMs || slotStart >= horizon) continue;\n  if (!best || price < best.price || (price === best.price && slotStart < best.slotStart)) {\n    best = { price, slotStart };\n  }\n}\nif (!best) return 'Next 12 h low';\nconst when = new Date(best.slotStart);\nconst hh = String(when.getHours()).padStart(2, '0');\nconst mm = String(when.getMinutes()).padStart(2, '0');\nreturn 'Next 12 h low · ' + hh + ':' + mm;\n]]]",
+                      "color": "#7f93a6",
+                      "float_precision": 3,
+                      "unit": "EUR/kWh",
+                      "show": {
+                        "in_chart": false,
+                        "in_header": true,
+                        "in_legend": false,
+                        "in_tooltip": false
+                      },
+                      "data_generator": "const nowMs = Date.now();\nconst horizon = nowMs + 12 * 60 * 60 * 1000;\nlet best = null;\nfor (const item of entity.attributes.prices || []) {\n  if (!item) continue;\n  const slotStart = new Date(item.start).getTime();\n  const slotEndRaw = new Date(item.end).getTime();\n  const price = Number(item.price);\n  if (!Number.isFinite(slotStart) || !Number.isFinite(price)) continue;\n  const slotEnd = Number.isFinite(slotEndRaw) ? slotEndRaw : slotStart + 15 * 60 * 1000;\n  if (slotEnd <= nowMs || slotStart >= horizon) continue;\n  if (!best || price < best.price || (price === best.price && slotStart < best.slotStart)) {\n    best = { price, slotStart };\n  }\n}\nif (!best) return [];\nreturn [[nowMs, best.price]];"
+                    },
+                    {
+                      "entity": "sensor.electricity_price_eur_kwh",
+                      "name": "[[[\nconst priceState = states['sensor.electricity_price_eur_kwh'];\nconst priceList = (priceState && priceState.attributes && priceState.attributes.prices) || [];\nconst nowMs = Date.now();\nconst horizon = nowMs + 12 * 60 * 60 * 1000;\nlet best = null;\nfor (const item of priceList) {\n  if (!item) continue;\n  const slotStart = new Date(item.start).getTime();\n  const slotEndRaw = new Date(item.end).getTime();\n  const price = Number(item.price);\n  if (!Number.isFinite(slotStart) || !Number.isFinite(price)) continue;\n  const slotEnd = Number.isFinite(slotEndRaw) ? slotEndRaw : slotStart + 15 * 60 * 1000;\n  if (slotEnd <= nowMs || slotStart >= horizon) continue;\n  if (!best || price > best.price || (price === best.price && slotStart < best.slotStart)) {\n    best = { price, slotStart };\n  }\n}\nif (!best) return 'Next 12 h high';\nconst when = new Date(best.slotStart);\nconst hh = String(when.getHours()).padStart(2, '0');\nconst mm = String(when.getMinutes()).padStart(2, '0');\nreturn 'Next 12 h high · ' + hh + ':' + mm;\n]]]",
+                      "color": "#1e4568",
+                      "float_precision": 3,
+                      "unit": "EUR/kWh",
+                      "show": {
+                        "in_chart": false,
+                        "in_header": true,
+                        "in_legend": false,
+                        "in_tooltip": false
+                      },
+                      "data_generator": "const nowMs = Date.now();\nconst horizon = nowMs + 12 * 60 * 60 * 1000;\nlet best = null;\nfor (const item of entity.attributes.prices || []) {\n  if (!item) continue;\n  const slotStart = new Date(item.start).getTime();\n  const slotEndRaw = new Date(item.end).getTime();\n  const price = Number(item.price);\n  if (!Number.isFinite(slotStart) || !Number.isFinite(price)) continue;\n  const slotEnd = Number.isFinite(slotEndRaw) ? slotEndRaw : slotStart + 15 * 60 * 1000;\n  if (slotEnd <= nowMs || slotStart >= horizon) continue;\n  if (!best || price > best.price || (price === best.price && slotStart < best.slotStart)) {\n    best = { price, slotStart };\n  }\n}\nif (!best) return [];\nreturn [[nowMs, best.price]];"
+                    },
+                    {
+                      "entity": "sensor.electricity_export_tariff",
+                      "name": "Export now",
+                      "color": "#4f7f86",
+                      "float_precision": 3,
+                      "unit": "EUR/kWh",
+                      "show": {
+                        "in_chart": false,
+                        "in_header": true,
+                        "in_legend": false,
+                        "in_tooltip": false
+                      },
+                      "data_generator": "const price = Number(entity.state);\nif (!Number.isFinite(price)) return [];\nreturn [[Date.now(), price]];"
                     }
                   ]
                 }
               ]
             }
-          ],
-          "cards": []
+          ]
         },
         {
           "theme": "Backend-selected",
