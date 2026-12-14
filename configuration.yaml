@@ -282,7 +282,10 @@ recorder:
     entity_globs:
       - sensor.*uptime*
       - sensor.*rssi*
-      - sensor.*vcc*
+      # Arduino RFM supply voltage, mqtt names "2: VCC" … "6: VCC"
+      # (sensor.2_vcc … sensor.6_vcc). Not sensor.*vcc*: that also matches
+      # sensor.evcc_*.
+      - sensor.?_vcc
       - sensor.*interval*
       - sensor.licht_huiskamer
       - binary_sensor.*keepalive*
