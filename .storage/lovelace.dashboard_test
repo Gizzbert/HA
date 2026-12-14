@@ -25,7 +25,7 @@
                   "conditions": [
                     {
                       "condition": "state",
-                      "entity": "automation.lights_xmas",
+                      "entity": "input_boolean.xmas_lights_season",
                       "state": "off"
                     }
                   ],
@@ -40,7 +40,7 @@
                   "conditions": [
                     {
                       "condition": "state",
-                      "entity": "automation.lights_xmas",
+                      "entity": "input_boolean.xmas_lights_season",
                       "state": "on"
                     }
                   ],
@@ -64,7 +64,7 @@
                   "type": "conditional",
                   "conditions": [
                     {
-                      "entity": "binary_sensor.xmas_lights_season",
+                      "entity": "input_boolean.xmas_lights_season",
                       "state": "on"
                     }
                   ],
@@ -201,7 +201,7 @@
                   "conditions": [
                     {
                       "condition": "state",
-                      "entity": "automation.lights_xmas",
+                      "entity": "input_boolean.xmas_lights_season",
                       "state": "off"
                     }
                   ],
@@ -216,7 +216,7 @@
                   "conditions": [
                     {
                       "condition": "state",
-                      "entity": "automation.lights_xmas",
+                      "entity": "input_boolean.xmas_lights_season",
                       "state": "on"
                     }
                   ],
@@ -260,7 +260,9 @@
                   "name": "Vakantie"
                 },
                 {
-                  "entity": "automation.lights_xmas"
+                  "entity": "input_boolean.xmas_lights_season",
+                  "name": "Xmas lights season",
+                  "icon": "mdi:string-lights"
                 }
               ],
               "title": "Toggles"

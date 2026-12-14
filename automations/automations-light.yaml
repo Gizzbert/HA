@@ -383,6 +383,69 @@
           else %}input_boolean.turn_off{% endif %}'
   mode: single
 
+- id: xmas_lights_season_schedule
+  alias: 'Lights: Xmas season'
+  description: >
+    Zet input_boolean.xmas_lights_season aan op 1 december om 00:00 en uit op
+    1 februari om 00:31, na de nachtelijke uit-actie van Lights: Xmas om 00:30.
+    Alleen die grenzen schrijven de schakelaar; een handmatige stand blijft
+    staan tot de volgende grens. input_datetime.xmas_lights_season_boundary
+    onthoudt de grens die al gezet is. Een herstart zet een gemiste grens
+    alsnog, ook dagen later, en slaat hem over als hij al gezet is. Vóór
+    00:31 op 1 februari wacht een herstart, zodat Lights: Xmas de lampen nog
+    uit kan zetten. Een nieuwe datumhulp begint op vandaag en ligt daarmee na
+    1 december, dus de schakelaar blijft bij de eerste start uit.
+  mode: single
+  triggers:
+  - trigger: time
+    at: '00:00:00'
+    id: december
+  - trigger: time
+    at: '00:31:00'
+    id: february
+  - trigger: homeassistant
+    event: start
+    id: start
+  conditions:
+  - condition: template
+    value_template: >
+      {{ trigger.id == 'start'
+         or (trigger.id == 'december' and now().month == 12 and now().day == 1)
+         or (trigger.id == 'february' and now().month == 2 and now().day == 1) }}
+  actions:
+  - variables:
+      boundary_date: >-
+        {% set n = now() %}
+        {% if n.month == 1 %}{{ (n.year - 1) ~ '-12-01' }}
+        {% elif n.month == 12 %}{{ n.year ~ '-12-01' }}
+        {% else %}{{ n.year ~ '-02-01' }}
+        {% endif %}
+      boundary_state: "{{ 'on' if (now().month == 12 or now().month == 1) else 'off' }}"
+      applied_date: >-
+        {% set raw = states('input_datetime.xmas_lights_season_boundary') %}
+        {% set parts = raw.split('-') %}
+        {% if parts | length >= 3 and parts[0] | int(0) > 2000 %}{{ raw[0:10] }}{% endif %}
+  - condition: template
+    value_template: >
+      {% set boundary = boundary_date | trim %}
+      {% set applied = applied_date | trim %}
+      {% set early_february = now().month == 2 and now().day == 1
+         and now().hour == 0 and now().minute < 31 %}
+      {{ applied | length == 10 and applied < boundary and not early_february }}
+  - choose:
+    - conditions:
+      - condition: template
+        value_template: "{{ not is_state('input_boolean.xmas_lights_season', boundary_state | trim) }}"
+      sequence:
+      - action: "input_boolean.turn_{{ boundary_state | trim }}"
+        target:
+          entity_id: input_boolean.xmas_lights_season
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.xmas_lights_season_boundary
+    data:
+      date: "{{ boundary_date | trim }}"
+
 - id: '1765522041369'
   alias: 'Lights: Xmas'
   description: Zet xmaslights, christmas_tree en xmas_override aan om 06:39 en 15:00, uit om 10:00 en 00:30
@@ -399,6 +462,10 @@
   - trigger: time
     at: '00:30:00'
     id: 'off'
+  conditions:
+  - condition: state
+    entity_id: input_boolean.xmas_lights_season
+    state: 'on'
   actions:
   - action: input_boolean.turn_{{ trigger.id }}
     target:
@@ -417,6 +484,10 @@
     - input_boolean.xmaslights
     - switch.wifi_stopcontact_9
     to: [ 'on', 'off' ]
+  conditions:
+  - condition: state
+    entity_id: input_boolean.xmas_lights_season
+    state: 'on'
   actions:
   - action: homeassistant.turn_{{ trigger.to_state.state }}
     target:

@@ -173,6 +173,12 @@ input_boolean:
     icon: mdi:motion-sensor
     initial: off
 
+  # No initial: a new helper starts off, and a restart restores the last
+  # state, so a manual on or off holds until the schedule automation.
+  xmas_lights_season:
+    name: Xmas lights season
+    icon: mdi:string-lights
+
 # Fixed 3 minutes from the moment the tuinkamer automation turns the lights
 # on. Later motion does not restart it. restore is false: after a restart
 # the timer is idle, and the vlag-wissen automation turns the lights off if
@@ -183,6 +189,17 @@ timer:
     duration: "00:03:00"
     restore: false
     icon: mdi:timer-outline
+
+# Date of the season boundary already applied by Lights: Xmas season.
+# No initial: the date is restored. The first time the helper is created it
+# defaults to today, which is after 1 December, so that first start does not
+# force the toggle on.
+input_datetime:
+  xmas_lights_season_boundary:
+    name: Xmas lights season boundary
+    has_date: true
+    has_time: false
+    icon: mdi:calendar
 
 input_number:
   marstek_min_soc_night:

@@ -19,7 +19,7 @@ views:
             icon: mdi:string-lights
           - type: conditional
             conditions:
-              - entity: binary_sensor.xmas_lights_season
+              - entity: input_boolean.xmas_lights_season
                 state: 'on'
             row:
               entity: input_boolean.xmaslights
@@ -103,6 +103,9 @@ views:
             name: Action stekker timer
           - entity: input_boolean.vacation
             name: Vakantie
+          - entity: input_boolean.xmas_lights_season
+            name: Xmas lights season
+            icon: mdi:string-lights
           - entity: input_boolean.xmas_override
         title: Toggles
     icon: mdi:light-switch-off

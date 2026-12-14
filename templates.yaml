@@ -237,21 +237,6 @@
           {% set new = {trigger.entity_id: trigger.to_state.last_changed.isoformat()} %}
           {{ dict(current, **new) }}
 
-# Calendar date only. Midnight plus start replaces a now() listener that ran every minute.
-- triggers:
-    - trigger: time
-      at: "00:00:00"
-    - trigger: homeassistant
-      event: start
-  binary_sensor:
-    - name: "Xmas lights season"
-      unique_id: xmas_lights_season
-      icon: mdi:string-lights
-      state: >
-        {% set m = now().month %}
-        {% set d = now().day %}
-        {{ (m == 12) or (m == 1 and d <= 31) }}
-
 # Restored across restart; the 2 minute delays re-arm only when the power state changes.
 - triggers:
     - trigger: state
