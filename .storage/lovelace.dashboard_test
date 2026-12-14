@@ -658,7 +658,7 @@
                   "section_mode": true,
                   "grid_options": {
                     "columns": 12,
-                    "rows": 5
+                    "rows": 8
                   },
                   "graph_span": "24h",
                   "header": {
@@ -684,16 +684,18 @@
                       "opposite": true,
                       "decimals": 0,
                       "apex_config": {
+                        "forceNiceScale": true,
                         "title": {
-                          "text": "W (+ discharge)"
-                        },
-                        "forceNiceScale": true
-                      }
+                          "text": "W"
+                        }
+                      },
+                      "min": "EVAL:function (value) { return -Math.max(Math.abs(Number(value)) || 0, 100); }",
+                      "max": "EVAL:function (value) { return Math.max(Math.abs(Number(value)) || 0, 100); }"
                     }
                   ],
                   "apex_config": {
                     "chart": {
-                      "height": 260
+                      "height": 360
                     },
                     "legend": {
                       "position": "bottom"
@@ -716,13 +718,15 @@
                       "type": "line",
                       "color": "#2c6fad",
                       "stroke_width": 2,
-                      "curve": "smooth",
+                      "curve": "stepline",
                       "yaxis_id": "soc",
                       "extend_to": "now",
-                      "group_by": {
-                        "func": "last",
-                        "duration": "15m"
-                      }
+                      "fill_raw": "last",
+                      "show": {
+                        "in_header": "raw",
+                        "legend_value": "raw"
+                      },
+                      "float_precision": 1
                     },
                     {
                       "entity": "sensor.evcc_marstek_beta_soc",
@@ -730,13 +734,15 @@
                       "type": "line",
                       "color": "#2a9a8f",
                       "stroke_width": 2,
-                      "curve": "smooth",
+                      "curve": "stepline",
                       "yaxis_id": "soc",
                       "extend_to": "now",
-                      "group_by": {
-                        "func": "last",
-                        "duration": "15m"
-                      }
+                      "fill_raw": "last",
+                      "show": {
+                        "in_header": "raw",
+                        "legend_value": "raw"
+                      },
+                      "float_precision": 1
                     },
                     {
                       "entity": "sensor.evcc_marstek_alpha_power",
@@ -744,13 +750,15 @@
                       "type": "line",
                       "color": "#8ea0b0",
                       "stroke_width": 2,
-                      "curve": "smooth",
+                      "curve": "stepline",
                       "yaxis_id": "power",
                       "extend_to": "now",
-                      "group_by": {
-                        "func": "avg",
-                        "duration": "15m"
-                      }
+                      "fill_raw": "last",
+                      "show": {
+                        "in_header": "raw",
+                        "legend_value": "raw"
+                      },
+                      "float_precision": 0
                     },
                     {
                       "entity": "sensor.evcc_marstek_beta_power",
@@ -758,13 +766,15 @@
                       "type": "line",
                       "color": "#5c6d7e",
                       "stroke_width": 2,
-                      "curve": "smooth",
+                      "curve": "stepline",
                       "yaxis_id": "power",
                       "extend_to": "now",
-                      "group_by": {
-                        "func": "avg",
-                        "duration": "15m"
-                      }
+                      "fill_raw": "last",
+                      "show": {
+                        "in_header": "raw",
+                        "legend_value": "raw"
+                      },
+                      "float_precision": 0
                     }
                   ]
                 }
@@ -822,6 +832,16 @@
                   "type": "heading",
                   "heading_style": "subtitle",
                   "heading": "4 · Prices: now and the next 12 h"
+                },
+                {
+                  "type": "entities",
+                  "entities": [
+                    {
+                      "entity": "sensor.nextenergy_electricity_export_tariff",
+                      "name": "Export now",
+                      "icon": "mdi:transmission-tower-export"
+                    }
+                  ]
                 },
                 {
                   "type": "custom:apexcharts-card",
@@ -1006,18 +1026,6 @@
                         "in_legend": false
                       },
                       "data_generator": "const nowMs = Date.now();\nconst horizon = nowMs + 12 * 60 * 60 * 1000;\nlet best = null;\nfor (const item of (entity.attributes && entity.attributes.prices) || []) {\n  if (!item) continue;\n  const slotStart = new Date(item.start).getTime();\n  const slotEndRaw = new Date(item.end).getTime();\n  const price = Number(item.price);\n  if (!Number.isFinite(slotStart) || !Number.isFinite(price)) continue;\n  const slotEnd = Number.isFinite(slotEndRaw) ? slotEndRaw : slotStart + 15 * 60 * 1000;\n  if (slotEnd <= nowMs || slotStart >= horizon) continue;\n  if (!best || price > best.price || (price === best.price && slotStart < best.slotStart)) {\n    best = { price, slotStart };\n  }\n}\nif (!best) return [];\nreturn [[nowMs, best.price]];"
-                    },
-                    {
-                      "entity": "sensor.electricity_export_tariff",
-                      "name": "Export now",
-                      "color": "#4f7f86",
-                      "float_precision": 3,
-                      "unit": "EUR/kWh",
-                      "show": {
-                        "in_chart": false,
-                        "in_header": "raw",
-                        "in_legend": false
-                      }
                     }
                   ]
                 }

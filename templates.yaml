@@ -64,12 +64,16 @@
 # The Nord Pool source and every tariff constant live in `variables` below.
 # Consumers read the two sensors this block publishes. They do not read a
 # supplier price sensor. The export unique_id still says nextenergy so the
-# existing entity registry entry, and its history, stay in place.
+# existing entity registry entry, and its history, stay on
+# sensor.nextenergy_electricity_export_tariff. EVCC's export forecast
+# depends on this id: it reads
+# /api/states/sensor.nextenergy_electricity_export_tariff.
 #
 # sensor.electricity_price_eur_kwh is the canonical all-in import price.
 # Its state is the 15-minute slot that contains now. Its `prices` attribute
-# is today and tomorrow as {start, end, price}. sensor.electricity_export_tariff
-# is the export price for those same slots. Consumers read those two entities.
+# is today and tomorrow as {start, end, price}.
+# sensor.nextenergy_electricity_export_tariff is the export price for those
+# same slots. Consumers, including EVCC, read those two entities.
 #
 # All-in EUR/kWh = (EPEX EUR/MWh / 1000) * vat_factor + purchase_fee_incl_vat
 # + energy_tax_incl_vat. VAT applies only to the EPEX price. The purchase fee
@@ -202,10 +206,12 @@
       state: "{{ current_import_price }}"
       attributes:
         prices: "{{ import_prices }}"
-    # unique_id is unchanged, so an existing entity registry keeps
-    # sensor.nextenergy_electricity_export_tariff. default_entity_id applies
-    # only if that entity is created again.
-    - default_entity_id: sensor.electricity_export_tariff
+    # EVCC's export forecast depends on this id.
+    # unique_id is unchanged, so the existing registry entry and its history
+    # stay on sensor.nextenergy_electricity_export_tariff. default_entity_id
+    # is the same id, so a fresh install creates the entity EVCC reads at
+    # /api/states/sensor.nextenergy_electricity_export_tariff.
+    - default_entity_id: sensor.nextenergy_electricity_export_tariff
       name: "Electricity export tariff"
       unique_id: nextenergy_electricity_export_tariff
       unit_of_measurement: "EUR/kWh"
