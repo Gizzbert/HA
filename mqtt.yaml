@@ -204,6 +204,27 @@
       state_class: measurement
       expire_after: 300
 
+    # Price threshold for battery grid charging. evcc publishes a number, or
+    # an empty retained payload when the limit is unset. No unit and no
+    # state_class: a numeric MQTT sensor ignores that empty payload, so the
+    # template stores "none" instead. No expire_after: this is a setting,
+    # not a measurement that keeps being republished.
+    - name: "EVCC batterij netlaadlimiet"
+      unique_id: evcc_battery_grid_charge_limit
+      object_id: evcc_battery_grid_charge_limit
+      state_topic: "evcc/site/batteryGridChargeLimit"
+      value_template: >-
+        {% set v = value | trim %}
+        {{ 'none' if v in ['', 'null', 'nil', 'none', '-'] else v }}
+
+    # Loadpoint 1 is Oprit. evcc 0.321 publishes off, smart or now
+    # (pv and minpv are only accepted on input and come back as smart).
+    - name: "EVCC Oprit modus"
+      unique_id: evcc_oprit_mode
+      object_id: evcc_oprit_mode
+      state_topic: "evcc/loadpoints/1/mode"
+      value_template: "{{ value | trim }}"
+
     # EVCC battery energy, kWh. These meters are type: custom, not the
     # stock marstek-venus-e template. energy = holding 33002 uint32
     # scale 0.01 (total discharged, out of the battery). returnenergy =
