@@ -13,8 +13,10 @@
 # automation reload. Restart after pulling this in.
 #
 # A Go 2 that is offline keeps charging at full power; nothing here can
-# stop that car. The Sense is the meter, so loadpoint Oprit is forced off
-# until the Sense has been back for 2 minutes.
+# stop that car. The Sense is the meter, so loadpoint Oprit OCPP
+# (loadpoint 3) is forced off until the Sense has been back for 2 minutes.
+# Charging is read from evcc/loadpoints/3/charging, not from a discovery
+# entity that may still follow the old Oprit loadpoint.
 
 - id: evcc_failsafe_zaptec_alert
   alias: 'Alert: Zaptec Sense en Go 2'
@@ -85,14 +87,14 @@
       minutes: 2
     id: engage
   - trigger: state
-    entity_id: binary_sensor.evcc_oprit_charging
+    entity_id: binary_sensor.evcc_oprit_ocpp_charging
     to: 'on'
     id: engage
   - trigger: template
     value_template: >
       {{ is_state('binary_sensor.192_168_0_31', 'on')
          and is_state('binary_sensor.192_168_0_64', 'on')
-         and is_state('binary_sensor.evcc_oprit_charging', 'off') }}
+         and is_state('binary_sensor.evcc_oprit_ocpp_charging', 'off') }}
     for:
       minutes: 2
     id: release
@@ -114,10 +116,10 @@
            or is_state('binary_sensor.192_168_0_64', 'off') %}
         {% set charging_while_online = is_state('binary_sensor.192_168_0_31', 'on')
            and is_state('binary_sensor.192_168_0_64', 'on')
-           and is_state('binary_sensor.evcc_oprit_charging', 'on') %}
+           and is_state('binary_sensor.evcc_oprit_ocpp_charging', 'on') %}
         {% set all_clear = is_state('binary_sensor.192_168_0_31', 'on')
            and is_state('binary_sensor.192_168_0_64', 'on')
-           and is_state('binary_sensor.evcc_oprit_charging', 'off') %}
+           and is_state('binary_sensor.evcc_oprit_ocpp_charging', 'off') %}
         {% set active = is_state('input_boolean.evcc_failsafe_active', 'on') %}
         {% if not active and (offline or charging_while_online) and trigger.id in ['engage', 'start'] %}
         engage
@@ -185,7 +187,7 @@
 - id: evcc_failsafe_oprit_mode
   alias: 'EVCC: Oprit uit bij Zaptec Sense offline'
   description: >
-    Zet laadpunt Oprit (loadpoint 1) op off als de Sense 2 minuten
+    Zet laadpunt Oprit OCPP (loadpoint 3) op off als de Sense 2 minuten
     offline is, en zet de vorige modus terug als de Sense 2 minuten
     terug is. De Go 2 wordt hier niet aangestuurd.
   mode: queued
@@ -239,7 +241,7 @@
         evaluate_payload: false
         qos: 0
         retain: false
-        topic: evcc/loadpoints/1/mode/set
+        topic: evcc/loadpoints/3/mode/set
         payload: "off"
     - if:
       - condition: template
@@ -260,7 +262,7 @@
         evaluate_payload: false
         qos: 0
         retain: false
-        topic: evcc/loadpoints/1/mode/set
+        topic: evcc/loadpoints/3/mode/set
         payload: "{{ saved }}"
     - action: input_text.set_value
       target:

@@ -217,12 +217,12 @@
         {% set v = value | trim %}
         {{ 'none' if v in ['', 'null', 'nil', 'none', '-'] else v }}
 
-    # Loadpoint 1 is Oprit. evcc 0.321 publishes off, smart or now
+    # Loadpoint 3 is Oprit OCPP. evcc 0.321 publishes off, smart or now
     # (pv and minpv are only accepted on input and come back as smart).
     - name: "EVCC Oprit modus"
       unique_id: evcc_oprit_mode
       object_id: evcc_oprit_mode
-      state_topic: "evcc/loadpoints/1/mode"
+      state_topic: "evcc/loadpoints/3/mode"
       value_template: "{{ value | trim }}"
 
     # EVCC battery energy, kWh. These meters are type: custom, not the
@@ -292,6 +292,17 @@
     - name: "EVCC batterij laden van net"
       unique_id: evcc_battery_grid_charge_active
       state_topic: "evcc/site/batteryGridChargeActive"
+      payload_on: "true"
+      payload_off: "false"
+
+    # Oprit OCPP is loadpoint 3. Discovery entity binary_sensor.evcc_oprit_charging
+    # is not defined in this repo, so the failsafe uses this sensor on the
+    # current loadpoint topic instead of a discovery entity that may still
+    # follow loadpoint 1.
+    - name: "EVCC Oprit OCPP laden"
+      unique_id: evcc_oprit_ocpp_charging
+      object_id: evcc_oprit_ocpp_charging
+      state_topic: "evcc/loadpoints/3/charging"
       payload_on: "true"
       payload_off: "false"
 
