@@ -113,7 +113,7 @@
   use_blueprint:
     path: Blackshome/appliance-notifications.yaml
     input:
-      power_sensor: sensor.sonoff_1001e8bd71_power
+      power_sensor: sensor.bathroom_droger_vermogen
       start_appliance_power: 2000
       end_appliance_power: 100
       include_end_notify: enable_end_notify_options
@@ -121,7 +121,7 @@
       - d5eab0b93a68c1f8aa3dcb5ed8e659b8
       end_message_title: Droger is klaar
       end_message: Yippee the dryer is finished!
-      power_consumption_sensor: sensor.sonoff_1001e8bd71_power
+      power_consumption_sensor: sensor.bathroom_droger_vermogen
       include_power_tracking: enable_power_tracking
       end_custom_actions:
       - target:
@@ -150,7 +150,7 @@
   use_blueprint:
     path: Blackshome/appliance-notifications.yaml
     input:
-      power_sensor: sensor.sonoff_1001e8c75f_power
+      power_sensor: sensor.bathroom_wasmachine_vermogen
       start_appliance_power: 1500
       end_appliance_power: 4
       include_end_notify: enable_end_notify_options
@@ -158,7 +158,7 @@
       - d5eab0b93a68c1f8aa3dcb5ed8e659b8
       end_message_title: Wasmachine is klaar
       include_power_tracking: enable_power_tracking
-      power_consumption_sensor: sensor.sonoff_1001e8c75f_power
+      power_consumption_sensor: sensor.bathroom_wasmachine_vermogen
       end_custom_actions:
       - target:
           entity_id: media_player.soundbar
@@ -191,7 +191,7 @@
     metadata: {}
     data: {}
     target:
-      device_id: 0dce0f2819b7e4b6cb6dc4e52d432a29
+      entity_id: switch.kitchen_quooker
   - delay:
       hours: 6
       minutes: 0
@@ -206,7 +206,7 @@
     metadata: {}
     data: {}
     target:
-      device_id: 0dce0f2819b7e4b6cb6dc4e52d432a29
+      entity_id: switch.kitchen_quooker
   mode: single
 
 - id: '1732290467086'
@@ -475,7 +475,7 @@
       - input_boolean.xmaslights
   - service: switch.turn_off
     target:
-      entity_id: switch.wifi_stopcontact_4_none
+      entity_id: switch.kitchen_quooker
   - service: input_select.select_option
     target:
       entity_id: input_select.fan_level

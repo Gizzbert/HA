@@ -336,16 +336,16 @@
                   "name": "1 - Magnetizer (Action)"
                 },
                 {
-                  "entity": "switch.wifi_stopcontact_2_sonoff_1001e8bd71_1",
-                  "name": "2 - Droger (Sonoff)"
+                  "entity": "switch.bathroom_droger",
+                  "name": "2 - Droger (Shelly)"
                 },
                 {
-                  "entity": "switch.wifi_stopcontact_3_sonoff_1001e8c75f_1",
-                  "name": "3 - Wasmachine (Sonoff)"
+                  "entity": "switch.bathroom_wasmachine",
+                  "name": "3 - Wasmachine (Shelly)"
                 },
                 {
-                  "entity": "switch.wifi_stopcontact_4_none",
-                  "name": "4 - Quooker (Tuya)"
+                  "entity": "switch.kitchen_quooker",
+                  "name": "4 - Quooker (Shelly)"
                 },
                 {
                   "entity": "switch.wifi_stopcontact_5_none",
@@ -605,31 +605,12 @@
               "type": "entities",
               "entities": [
                 {
-                  "entity": "sensor.wifi_stopcontact_4_energy",
-                  "name": "Energy"
+                  "entity": "sensor.kitchen_quooker_energie",
+                  "name": "Energie"
                 },
                 {
-                  "entity": "binary_sensor.wifi_stopcontact_4_online",
-                  "name": "Online"
-                },
-                {
-                  "entity": "binary_sensor.wifi_stopcontact_4_probleem",
-                  "name": "Probleem"
-                },
-                {
-                  "entity": "sensor.wifi_stopcontact_4_spanning",
-                  "name": "Spanning"
-                },
-                {
-                  "entity": "sensor.wifi_stopcontact_4_stroom",
-                  "name": "Stroom"
-                },
-                {
-                  "entity": "sensor.wifi_stopcontact_4_vermogen",
+                  "entity": "sensor.kitchen_quooker_vermogen",
                   "name": "Vermogen"
-                },
-                {
-                  "entity": "sensor.wifi_stopcontact_4_total"
                 }
               ],
               "title": "Quooker "
@@ -638,7 +619,7 @@
               "type": "history-graph",
               "entities": [
                 {
-                  "entity": "sensor.wifi_stopcontact_4_total",
+                  "entity": "sensor.kitchen_quooker_energie",
                   "name": "Quooker"
                 },
                 {
@@ -658,16 +639,12 @@
               "type": "entities",
               "entities": [
                 {
-                  "entity": "sensor.sonoff_1001e8bd71_current",
-                  "name": "Current"
+                  "entity": "sensor.bathroom_droger_vermogen",
+                  "name": "Vermogen"
                 },
                 {
-                  "entity": "sensor.sonoff_1001e8bd71_power",
-                  "name": "Power"
-                },
-                {
-                  "entity": "sensor.sonoff_1001e8bd71_voltage",
-                  "name": "Voltage"
+                  "entity": "sensor.bathroom_droger_energie",
+                  "name": "Energie"
                 },
                 {
                   "entity": "sensor.droger_kosten"
@@ -679,16 +656,12 @@
               "type": "entities",
               "entities": [
                 {
-                  "entity": "sensor.sonoff_1001e8c75f_current",
-                  "name": "Current"
+                  "entity": "sensor.bathroom_wasmachine_vermogen",
+                  "name": "Vermogen"
                 },
                 {
-                  "entity": "sensor.sonoff_1001e8c75f_power",
-                  "name": "Power"
-                },
-                {
-                  "entity": "sensor.sonoff_1001e8c75f_voltage",
-                  "name": "Voltage"
+                  "entity": "sensor.bathroom_wasmachine_energie",
+                  "name": "Energie"
                 },
                 "sensor.wasmachine_kosten"
               ],
