@@ -211,7 +211,7 @@
     # not a measurement that keeps being republished.
     - name: "EVCC batterij netlaadlimiet"
       unique_id: evcc_battery_grid_charge_limit
-      object_id: evcc_battery_grid_charge_limit
+      default_entity_id: sensor.evcc_battery_grid_charge_limit
       state_topic: "evcc/site/batteryGridChargeLimit"
       value_template: >-
         {% set v = value | trim %}
@@ -221,7 +221,7 @@
     # (pv and minpv are only accepted on input and come back as smart).
     - name: "EVCC Oprit modus"
       unique_id: evcc_oprit_mode
-      object_id: evcc_oprit_mode
+      default_entity_id: sensor.evcc_oprit_mode
       state_topic: "evcc/loadpoints/3/mode"
       value_template: "{{ value | trim }}"
 
@@ -301,7 +301,7 @@
     # follow loadpoint 1.
     - name: "EVCC Oprit OCPP laden"
       unique_id: evcc_oprit_ocpp_charging
-      object_id: evcc_oprit_ocpp_charging
+      default_entity_id: binary_sensor.evcc_oprit_ocpp_charging
       state_topic: "evcc/loadpoints/3/charging"
       payload_on: "true"
       payload_off: "false"
