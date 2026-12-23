@@ -1,0 +1,271 @@
+# Zaptec Go 2 (192.168.0.64) and Zaptec Sense (192.168.0.31).
+#
+# Home Assistant 2026.12 has no YAML for the Ping integration. Add both
+# hosts under Settings > Devices & services > Ping and leave the device
+# name as the IP. The binary sensor has no name of its own, so the entity
+# id is the host:
+#   binary_sensor.192_168_0_31  Zaptec Sense
+#   binary_sensor.192_168_0_64  Zaptec Go 2
+# on = answers ping, off = no answer. Unknown is neither.
+# Offline is off for 2 minutes. The Zaptec cloud is not used for liveness.
+#
+# Helpers are created from configuration.yaml at startup, not on an
+# automation reload. Restart after pulling this in.
+#
+# A Go 2 that is offline keeps charging at full power; nothing here can
+# stop that car. The Sense is the meter, so loadpoint Oprit OCPP
+# (loadpoint 3) is forced off until the Sense has been back for 2 minutes.
+# Charging is read from evcc/loadpoints/3/charging, not from a discovery
+# entity that may still follow the old Oprit loadpoint.
+
+- id: evcc_failsafe_zaptec_alert
+  alias: 'Alert: Zaptec Sense en Go 2'
+  description: Offline en herstel per apparaat, pas na 2 minuten.
+  mode: queued
+  max: 5
+  triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.192_168_0_31
+    - binary_sensor.192_168_0_64
+    to: 'off'
+    for:
+      minutes: 2
+  - trigger: state
+    entity_id:
+    - binary_sensor.192_168_0_31
+    - binary_sensor.192_168_0_64
+    to: 'on'
+    for:
+      minutes: 2
+  actions:
+  - variables:
+      alert: >-
+        {%- set device = {
+          'binary_sensor.192_168_0_31': 'Zaptec Sense',
+          'binary_sensor.192_168_0_64': 'Zaptec Go 2'
+        }[trigger.entity_id] -%}
+        {%- if trigger.to_state.state == 'off' and trigger.entity_id == 'binary_sensor.192_168_0_64' -%}
+        {{ device }} is offline, auto laadt mogelijk op vol vermogen
+        {%- elif trigger.to_state.state == 'off' -%}
+        {{ device }} is offline
+        {%- else -%}
+        {{ device }} is weer online
+        {%- endif -%}
+  - metadata: {}
+    data:
+      message: "HA: {{ alert }}"
+    action: telegram_bot.send_message
+  - action: notify.mobile_app_seeker
+    metadata: {}
+    data:
+      message: "{{ alert }}"
+  - action: mqtt.publish
+    metadata: {}
+    data:
+      evaluate_payload: false
+      qos: 0
+      retain: false
+      topic: /openhab/notification/alert
+      payload: "{{ alert }}"
+
+- id: evcc_failsafe_battery_grid_charge
+  alias: 'EVCC: failsafe batterij-netladen'
+  description: >
+    Wis de netlaadlimiet als de Go 2 of de Sense 2 minuten offline is,
+    of als Oprit laadt terwijl beide pings online zijn. Zet de bewaarde
+    limiet terug als beide online zijn en er 2 minuten niet geladen wordt.
+  mode: queued
+  max: 10
+  triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.192_168_0_31
+    - binary_sensor.192_168_0_64
+    to: 'off'
+    for:
+      minutes: 2
+    id: engage
+  - trigger: state
+    entity_id: binary_sensor.evcc_oprit_ocpp_charging
+    to: 'on'
+    id: engage
+  - trigger: template
+    value_template: >
+      {{ is_state('binary_sensor.192_168_0_31', 'on')
+         and is_state('binary_sensor.192_168_0_64', 'on')
+         and is_state('binary_sensor.evcc_oprit_ocpp_charging', 'off') }}
+    for:
+      minutes: 2
+    id: release
+  - trigger: homeassistant
+    event: start
+    id: start
+  actions:
+  - if:
+    - condition: trigger
+      id: start
+    then:
+    - delay:
+        minutes: 2
+        seconds: 30
+  - variables:
+      limit: "{{ states('sensor.evcc_battery_grid_charge_limit') }}"
+      step: >
+        {% set offline = is_state('binary_sensor.192_168_0_31', 'off')
+           or is_state('binary_sensor.192_168_0_64', 'off') %}
+        {% set charging_while_online = is_state('binary_sensor.192_168_0_31', 'on')
+           and is_state('binary_sensor.192_168_0_64', 'on')
+           and is_state('binary_sensor.evcc_oprit_ocpp_charging', 'on') %}
+        {% set all_clear = is_state('binary_sensor.192_168_0_31', 'on')
+           and is_state('binary_sensor.192_168_0_64', 'on')
+           and is_state('binary_sensor.evcc_oprit_ocpp_charging', 'off') %}
+        {% set active = is_state('input_boolean.evcc_failsafe_active', 'on') %}
+        {% if not active and (offline or charging_while_online) and trigger.id in ['engage', 'start'] %}
+        engage
+        {% elif active and all_clear and trigger.id in ['release', 'start'] %}
+        release
+        {% else %}
+        idle
+        {% endif %}
+  - if:
+    - condition: template
+      value_template: "{{ step | trim == 'engage' }}"
+    then:
+    - if:
+      - condition: template
+        value_template: "{{ is_number(limit) and -999 < (limit | float) <= 1000 }}"
+      then:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.evcc_battery_grid_charge_limit_saved
+        data:
+          value: "{{ limit | float }}"
+      else:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.evcc_battery_grid_charge_limit_saved
+        data:
+          value: -1000
+    - action: mqtt.publish
+      metadata: {}
+      data:
+        evaluate_payload: false
+        qos: 0
+        retain: false
+        topic: evcc/site/batteryGridChargeLimit/set
+        payload: "none"
+    - action: input_boolean.turn_on
+      target:
+        entity_id: input_boolean.evcc_failsafe_active
+  - if:
+    - condition: template
+      value_template: "{{ step | trim == 'release' }}"
+    then:
+    - if:
+      - condition: template
+        value_template: >
+          {{ states('input_number.evcc_battery_grid_charge_limit_saved') | float(-1000) > -999 }}
+      then:
+      - action: mqtt.publish
+        metadata: {}
+        data:
+          evaluate_payload: false
+          qos: 0
+          retain: false
+          topic: evcc/site/batteryGridChargeLimit/set
+          payload: "{{ states('input_number.evcc_battery_grid_charge_limit_saved') }}"
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.evcc_battery_grid_charge_limit_saved
+      data:
+        value: -1000
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.evcc_failsafe_active
+
+- id: evcc_failsafe_oprit_mode
+  alias: 'EVCC: Oprit uit bij Zaptec Sense offline'
+  description: >
+    Zet laadpunt Oprit OCPP (loadpoint 3) op off als de Sense 2 minuten
+    offline is, en zet de vorige modus terug als de Sense 2 minuten
+    terug is. De Go 2 wordt hier niet aangestuurd.
+  mode: queued
+  max: 10
+  triggers:
+  - trigger: state
+    entity_id: binary_sensor.192_168_0_31
+    to: 'off'
+    for:
+      minutes: 2
+    id: offline
+  - trigger: state
+    entity_id: binary_sensor.192_168_0_31
+    to: 'on'
+    for:
+      minutes: 2
+    id: online
+  - trigger: homeassistant
+    event: start
+    id: start
+  actions:
+  - if:
+    - condition: trigger
+      id: start
+    then:
+    - delay:
+        minutes: 2
+        seconds: 30
+  - variables:
+      saved: "{{ states('input_text.evcc_oprit_mode_saved') | trim }}"
+      mode: "{{ states('sensor.evcc_oprit_mode') | trim }}"
+      step: >
+        {% set saved = states('input_text.evcc_oprit_mode_saved') | trim %}
+        {% set known = ['off', 'smart', 'now', 'pv', 'minpv'] %}
+        {% set sense_off = is_state('binary_sensor.192_168_0_31', 'off') %}
+        {% set sense_on = is_state('binary_sensor.192_168_0_31', 'on') %}
+        {% if saved not in known and (trigger.id == 'offline' or (trigger.id == 'start' and sense_off)) %}
+        force_off
+        {% elif saved in known and (trigger.id == 'online' or (trigger.id == 'start' and sense_on)) %}
+        restore
+        {% else %}
+        idle
+        {% endif %}
+  - if:
+    - condition: template
+      value_template: "{{ step | trim == 'force_off' }}"
+    then:
+    - action: mqtt.publish
+      metadata: {}
+      data:
+        evaluate_payload: false
+        qos: 0
+        retain: false
+        topic: evcc/loadpoints/3/mode/set
+        payload: "off"
+    - if:
+      - condition: template
+        value_template: "{{ mode in ['off', 'smart', 'now', 'pv', 'minpv'] }}"
+      then:
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.evcc_oprit_mode_saved
+        data:
+          value: "{{ mode }}"
+  - if:
+    - condition: template
+      value_template: "{{ step | trim == 'restore' }}"
+    then:
+    - action: mqtt.publish
+      metadata: {}
+      data:
+        evaluate_payload: false
+        qos: 0
+        retain: false
+        topic: evcc/loadpoints/3/mode/set
+        payload: "{{ saved }}"
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.evcc_oprit_mode_saved
+      data:
+        value: "none"

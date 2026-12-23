@@ -179,6 +179,12 @@ input_boolean:
     name: Xmas lights season
     icon: mdi:string-lights
 
+  # No initial: a restart restores the last state, so a failsafe that is
+  # already active is not armed a second time and is not restored twice.
+  evcc_failsafe_active:
+    name: EVCC failsafe actief
+    icon: mdi:shield-alert
+
 # Fixed 3 minutes from the moment the tuinkamer automation turns the lights
 # on. Later motion does not restart it. restore is false: after a restart
 # the timer is idle, and the vlag-wissen automation turns the lights off if
@@ -217,6 +223,27 @@ input_number:
     step: 50
     unit_of_measurement: "W"
     initial: 800
+
+  # -1000 means no limit was saved. It is also the first value, because there
+  # is no initial: and a new helper starts at min. A restart keeps a saved
+  # price. Restore only when the value is above -999. This site's limit is a
+  # price (EUR/kWh); the unit is a label, the stored number is what evcc gets.
+  evcc_battery_grid_charge_limit_saved:
+    name: EVCC bewaarde netlaadlimiet
+    min: -1000
+    max: 1000
+    step: 0.001
+    mode: box
+    unit_of_measurement: "EUR/kWh"
+    icon: mdi:battery-charging
+
+# "none" means no loadpoint mode is waiting. No initial: a restart keeps a
+# mode that was saved while the Zaptec Sense is still offline.
+input_text:
+  evcc_oprit_mode_saved:
+    name: EVCC Oprit bewaarde modus
+    max: 16
+    icon: mdi:ev-station
 
 #---------------- ALEXA ----------------------------------------#
 
