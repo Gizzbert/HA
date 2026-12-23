@@ -67,12 +67,12 @@ views:
         entities:
           - entity: switch.wifi_stopcontact_1
             name: 1 - Magnetizer (Action)
-          - entity: switch.sonoff_1001e8bd71_1
-            name: 2 - Droger (Sonoff)
-          - entity: switch.sonoff_1001e8c75f_1
-            name: 3 - Wasmachine (Sonoff)
-          - entity: switch.wifi_stopcontact_4_none
-            name: 4 - Quooker (Tuya)
+          - entity: switch.bathroom_droger
+            name: 2 - Droger (Shelly)
+          - entity: switch.bathroom_wasmachine
+            name: 3 - Wasmachine (Shelly)
+          - entity: switch.kitchen_quooker
+            name: 4 - Quooker (Shelly)
           - entity: switch.wifi_stopcontact_5_none
             name: 5 - Inverter cooler (Tuya)
           - entity: switch.wifi_stopcontact_6_none
@@ -190,19 +190,10 @@ views:
         title: Inverter grid export
       - type: entities
         entities:
-          - entity: sensor.wifi_stopcontact_4_energy
-            name: Energy
-          - entity: binary_sensor.wifi_stopcontact_4_online
-            name: Online
-          - entity: binary_sensor.wifi_stopcontact_4_probleem
-            name: Probleem
-          - entity: sensor.wifi_stopcontact_4_spanning
-            name: Spanning
-          - entity: sensor.wifi_stopcontact_4_stroom
-            name: Stroom
-          - entity: sensor.wifi_stopcontact_4_vermogen
+          - entity: sensor.kitchen_quooker_energie
+            name: Energie
+          - entity: sensor.kitchen_quooker_vermogen
             name: Vermogen
-          - entity: sensor.wifi_stopcontact_4_total
         title: 'Quooker '
       - type: custom:apexcharts-card
         graph_span: 14h
@@ -235,7 +226,7 @@ views:
               });
       - type: history-graph
         entities:
-          - entity: sensor.wifi_stopcontact_4_total
+          - entity: sensor.kitchen_quooker_energie
             name: Quooker
           - entity: sensor.droger_kosten
             name: Droger
@@ -246,22 +237,18 @@ views:
         hours_to_show: 720
       - type: entities
         entities:
-          - entity: sensor.sonoff_1001e8bd71_current
-            name: Current
-          - entity: sensor.sonoff_1001e8bd71_power
-            name: Power
-          - entity: sensor.sonoff_1001e8bd71_voltage
-            name: Voltage
+          - entity: sensor.bathroom_droger_vermogen
+            name: Vermogen
+          - entity: sensor.bathroom_droger_energie
+            name: Energie
           - entity: sensor.droger_kosten
         title: Droger
       - type: entities
         entities:
-          - entity: sensor.sonoff_1001e8c75f_current
-            name: Current
-          - entity: sensor.sonoff_1001e8c75f_power
-            name: Power
-          - entity: sensor.sonoff_1001e8c75f_voltage
-            name: Voltage
+          - entity: sensor.bathroom_wasmachine_vermogen
+            name: Vermogen
+          - entity: sensor.bathroom_wasmachine_energie
+            name: Energie
           - sensor.wasmachine_kosten
         title: Wasmachine
     icon: mdi:transmission-tower
