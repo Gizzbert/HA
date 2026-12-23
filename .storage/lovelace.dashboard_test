@@ -97,17 +97,17 @@
               "type": "custom:horizon-card"
             },
             {
+              "type": "tile",
+              "entity": "input_boolean.pause_alarm",
+              "show_entity_picture": true
+            },
+            {
               "type": "alarm-panel",
               "states": [
                 "arm_night",
                 "arm_vacation"
               ],
               "entity": "alarm_control_panel.home_alarm"
-            },
-            {
-              "type": "tile",
-              "entity": "input_boolean.pause_alarm",
-              "show_entity_picture": true
             },
             {
               "type": "entities",
@@ -135,6 +135,192 @@
             },
             {
               "type": "energy-distribution"
+            },
+            {
+              "type": "custom:apexcharts-card",
+              "section_mode": true,
+              "grid_options": {
+                "columns": 12,
+                "rows": 7
+              },
+              "experimental": {
+                "color_threshold": true
+              },
+              "graph_span": "2d",
+              "span": {
+                "start": "day"
+              },
+              "now": {
+                "show": true,
+                "label": "Now",
+                "color": "#334155"
+              },
+              "header": {
+                "show": true,
+                "title": "NextEnergy — all-in import price",
+                "show_states": true,
+                "colorize_states": true
+              },
+              "yaxis": [
+                {
+                  "decimals": 2,
+                  "min": "EVAL:function (value) { return Math.min(value, 0); }",
+                  "max": "|+0.03|",
+                  "apex_config": {
+                    "forceNiceScale": true,
+                    "title": {
+                      "text": "EUR/kWh"
+                    }
+                  }
+                }
+              ],
+              "apex_config": {
+                "chart": {
+                  "height": 340
+                },
+                "plotOptions": {
+                  "bar": {
+                    "columnWidth": "80%"
+                  }
+                },
+                "dataLabels": {
+                  "enabled": false
+                },
+                "legend": {
+                  "position": "bottom"
+                },
+                "xaxis": {
+                  "labels": {
+                    "datetimeUTC": false
+                  }
+                },
+                "tooltip": {
+                  "x": {
+                    "format": "dd MMM HH:mm"
+                  }
+                }
+              },
+              "series": [
+                {
+                  "entity": "sensor.electricity_price_eur_kwh",
+                  "name": "Past",
+                  "type": "column",
+                  "color": "#8e99a4",
+                  "stroke_width": 0,
+                  "opacity": 0.55,
+                  "float_precision": 3,
+                  "unit": "EUR/kWh",
+                  "show": {
+                    "in_header": false,
+                    "legend_value": false
+                  },
+                  "color_threshold": [
+                    {
+                      "value": "0%",
+                      "color": "#d5dbe1"
+                    },
+                    {
+                      "value": "100%",
+                      "color": "#8e99a4"
+                    }
+                  ],
+                  "data_generator": "const parsed = [];\nfor (const item of (entity.attributes && entity.attributes.prices) || []) {\n  if (!item) continue;\n  const slotStart = new Date(item.start).getTime();\n  const slotEndRaw = new Date(item.end).getTime();\n  const price = Number(item.price);\n  if (!Number.isFinite(slotStart) || !Number.isFinite(price)) continue;\n  const slotEnd = Number.isFinite(slotEndRaw) ? slotEndRaw : slotStart + 15 * 60 * 1000;\n  parsed.push([slotStart, slotEnd, price]);\n}\nconst nowMs = Date.now();\nconst tomorrowMark = new Date();\ntomorrowMark.setHours(24, 0, 0, 0);\nconst tomorrowMs = tomorrowMark.getTime();\nreturn parsed.filter((row) => row[1] <= nowMs).map((row) => [row[0], row[2]]);\n"
+                },
+                {
+                  "entity": "sensor.electricity_price_eur_kwh",
+                  "name": "Today",
+                  "type": "column",
+                  "color": "#2c6fad",
+                  "stroke_width": 0,
+                  "float_precision": 3,
+                  "unit": "EUR/kWh",
+                  "show": {
+                    "in_header": false,
+                    "legend_value": false
+                  },
+                  "color_threshold": [
+                    {
+                      "value": "0%",
+                      "color": "#c5d0da"
+                    },
+                    {
+                      "value": "45%",
+                      "color": "#6a8aab"
+                    },
+                    {
+                      "value": "100%",
+                      "color": "#1e4e7a"
+                    }
+                  ],
+                  "data_generator": "const parsed = [];\nfor (const item of (entity.attributes && entity.attributes.prices) || []) {\n  if (!item) continue;\n  const slotStart = new Date(item.start).getTime();\n  const slotEndRaw = new Date(item.end).getTime();\n  const price = Number(item.price);\n  if (!Number.isFinite(slotStart) || !Number.isFinite(price)) continue;\n  const slotEnd = Number.isFinite(slotEndRaw) ? slotEndRaw : slotStart + 15 * 60 * 1000;\n  parsed.push([slotStart, slotEnd, price]);\n}\nconst nowMs = Date.now();\nconst tomorrowMark = new Date();\ntomorrowMark.setHours(24, 0, 0, 0);\nconst tomorrowMs = tomorrowMark.getTime();\nreturn parsed.filter((row) => row[1] > nowMs && row[0] < tomorrowMs).map((row) => [row[0], row[2]]);\n"
+                },
+                {
+                  "entity": "sensor.electricity_price_eur_kwh",
+                  "name": "Tomorrow",
+                  "type": "column",
+                  "color": "#2a9a8f",
+                  "stroke_width": 0,
+                  "float_precision": 3,
+                  "unit": "EUR/kWh",
+                  "show": {
+                    "in_header": false,
+                    "legend_value": false
+                  },
+                  "color_threshold": [
+                    {
+                      "value": "0%",
+                      "color": "#c9e0dc"
+                    },
+                    {
+                      "value": "45%",
+                      "color": "#5aa8a8"
+                    },
+                    {
+                      "value": "100%",
+                      "color": "#1a6f76"
+                    }
+                  ],
+                  "data_generator": "const parsed = [];\nfor (const item of (entity.attributes && entity.attributes.prices) || []) {\n  if (!item) continue;\n  const slotStart = new Date(item.start).getTime();\n  const slotEndRaw = new Date(item.end).getTime();\n  const price = Number(item.price);\n  if (!Number.isFinite(slotStart) || !Number.isFinite(price)) continue;\n  const slotEnd = Number.isFinite(slotEndRaw) ? slotEndRaw : slotStart + 15 * 60 * 1000;\n  parsed.push([slotStart, slotEnd, price]);\n}\nconst nowMs = Date.now();\nconst tomorrowMark = new Date();\ntomorrowMark.setHours(24, 0, 0, 0);\nconst tomorrowMs = tomorrowMark.getTime();\nreturn parsed.filter((row) => row[0] >= tomorrowMs).map((row) => [row[0], row[2]]);\n"
+                },
+                {
+                  "entity": "sensor.electricity_price_eur_kwh",
+                  "name": "Now",
+                  "color": "#24567a",
+                  "float_precision": 3,
+                  "unit": "EUR/kWh",
+                  "show": {
+                    "in_chart": false,
+                    "in_header": "raw",
+                    "in_legend": false
+                  }
+                },
+                {
+                  "entity": "sensor.electricity_price_eur_kwh",
+                  "name": "Next 12 h low",
+                  "color": "#7f93a6",
+                  "float_precision": 3,
+                  "unit": "EUR/kWh",
+                  "show": {
+                    "in_chart": false,
+                    "in_header": true,
+                    "in_legend": false
+                  },
+                  "data_generator": "const nowMs = Date.now();\nconst horizon = nowMs + 12 * 60 * 60 * 1000;\nlet best = null;\nfor (const item of (entity.attributes && entity.attributes.prices) || []) {\n  if (!item) continue;\n  const slotStart = new Date(item.start).getTime();\n  const slotEndRaw = new Date(item.end).getTime();\n  const price = Number(item.price);\n  if (!Number.isFinite(slotStart) || !Number.isFinite(price)) continue;\n  const slotEnd = Number.isFinite(slotEndRaw) ? slotEndRaw : slotStart + 15 * 60 * 1000;\n  if (slotEnd <= nowMs || slotStart >= horizon) continue;\n  if (!best || price < best.price || (price === best.price && slotStart < best.slotStart)) {\n    best = { price, slotStart };\n  }\n}\nif (!best) return [];\nreturn [[nowMs, best.price]];"
+                },
+                {
+                  "entity": "sensor.electricity_price_eur_kwh",
+                  "name": "Next 12 h high",
+                  "color": "#1e4568",
+                  "float_precision": 3,
+                  "unit": "EUR/kWh",
+                  "show": {
+                    "in_chart": false,
+                    "in_header": true,
+                    "in_legend": false
+                  },
+                  "data_generator": "const nowMs = Date.now();\nconst horizon = nowMs + 12 * 60 * 60 * 1000;\nlet best = null;\nfor (const item of (entity.attributes && entity.attributes.prices) || []) {\n  if (!item) continue;\n  const slotStart = new Date(item.start).getTime();\n  const slotEndRaw = new Date(item.end).getTime();\n  const price = Number(item.price);\n  if (!Number.isFinite(slotStart) || !Number.isFinite(price)) continue;\n  const slotEnd = Number.isFinite(slotEndRaw) ? slotEndRaw : slotStart + 15 * 60 * 1000;\n  if (slotEnd <= nowMs || slotStart >= horizon) continue;\n  if (!best || price > best.price || (price === best.price && slotStart < best.slotStart)) {\n    best = { price, slotStart };\n  }\n}\nif (!best) return [];\nreturn [[nowMs, best.price]];"
+                }
+              ]
             }
           ]
         },
@@ -150,11 +336,11 @@
                   "name": "1 - Magnetizer (Action)"
                 },
                 {
-                  "entity": "switch.sonoff_1001e8bd71_1",
+                  "entity": "switch.wifi_stopcontact_2_sonoff_1001e8bd71_1",
                   "name": "2 - Droger (Sonoff)"
                 },
                 {
-                  "entity": "switch.sonoff_1001e8c75f_1",
+                  "entity": "switch.wifi_stopcontact_3_sonoff_1001e8c75f_1",
                   "name": "3 - Wasmachine (Sonoff)"
                 },
                 {
@@ -449,45 +635,6 @@
               "title": "Quooker "
             },
             {
-              "type": "custom:apexcharts-card",
-              "graph_span": "14h",
-              "span": {
-                "start": "hour",
-                "offset": "-3h"
-              },
-              "now": {
-                "show": true,
-                "label": "Nu"
-              },
-              "header": {
-                "show": true,
-                "show_states": true,
-                "colorize_states": true
-              },
-              "yaxis": [
-                {
-                  "decimals": 2,
-                  "min": 0,
-                  "max": "|+0.10|"
-                }
-              ],
-              "series": [
-                {
-                  "entity": "sensor.current_electricity_price_all_in",
-                  "show": {
-                    "in_header": "raw",
-                    "legend_value": false
-                  },
-                  "stroke_width": 2,
-                  "float_precision": 4,
-                  "type": "column",
-                  "opacity": 0.3,
-                  "color": "#03b2cb",
-                  "data_generator": "return entity.attributes.prices.map((record, index) => {\n  return [record.from, record.price];\n});\n"
-                }
-              ]
-            },
-            {
               "type": "history-graph",
               "entities": [
                 {
@@ -574,20 +721,6 @@
                   "min": 0,
                   "max": 100,
                   "needle": true
-                },
-                {
-                  "type": "glance",
-                  "state_color": false,
-                  "entities": [
-                    {
-                      "entity": "sensor.evcc_marstek_alpha_soc",
-                      "name": "Alpha"
-                    },
-                    {
-                      "entity": "sensor.evcc_marstek_beta_soc",
-                      "name": "Beta"
-                    }
-                  ]
                 },
                 {
                   "type": "entities",
