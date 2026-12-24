@@ -270,3 +270,49 @@
       state: >
         {% set price = states('sensor.electricity_price_eur_kwh') | float(none) %}
         {{ price is number and price < 0 }}
+
+# P1 liveness. Home Assistant reads smartmeter2mqtt on TCP 192.168.0.130:3020
+# through the DSMR integration. last_updated is the wrong clock: DSMR does
+# not rewrite a sensor when the telegram value is unchanged, so last_updated
+# can sit still during normal operation. last_reported moves on every
+# accepted telegram, even when the value is the same. The DSMR option
+# "time between updates" defaults to 30 seconds, so 2 minutes without a
+# report is a real stall, including the half-open TCP case where the last
+# numeric value stays on screen. unavailable/unknown is the disconnect case.
+# time_pattern is required because last_reported is a state property, not a
+# state change, and a template that only listened to the power sensors would
+# miss a freeze. English and Dutch DSMR ids are both in this config.
+- triggers:
+    - trigger: time_pattern
+      seconds: "/15"
+    - trigger: state
+      entity_id:
+        - sensor.electricity_meter_power_consumption
+        - sensor.electricity_meter_power_production
+        - sensor.electricity_meter_energieverbruik
+        - sensor.electricity_meter_energieproductie
+      to: null
+    - trigger: homeassistant
+      event: start
+  binary_sensor:
+    - name: "P1 gegevens actueel"
+      unique_id: p1_gegevens_actueel
+      default_entity_id: binary_sensor.p1_gegevens_actueel
+      device_class: connectivity
+      icon: mdi:meter-electric
+      state: >
+        {% set ns = namespace(fresh=false) %}
+        {% for entity_id in [
+          'sensor.electricity_meter_power_consumption',
+          'sensor.electricity_meter_power_production',
+          'sensor.electricity_meter_energieverbruik',
+          'sensor.electricity_meter_energieproductie'
+        ] %}
+          {% set meter = states[entity_id] %}
+          {% if meter is not none
+                and is_number(meter.state)
+                and (now() - meter.last_reported).total_seconds() <= 120 %}
+            {% set ns.fresh = true %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.fresh }}

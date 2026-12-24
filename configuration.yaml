@@ -185,6 +185,12 @@ input_boolean:
     name: EVCC failsafe actief
     icon: mdi:shield-alert
 
+  # No initial: a restart restores the last state, so a P1 stall that was
+  # already alerted is not announced a second time and still gets a recovery.
+  p1_stale_alert_actief:
+    name: P1 stale alert actief
+    icon: mdi:meter-electric
+
 # Fixed 3 minutes from the moment the tuinkamer automation turns the lights
 # on. Later motion does not restart it. restore is false: after a restart
 # the timer is idle, and the vlag-wissen automation turns the lights off if
