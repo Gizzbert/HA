@@ -59,7 +59,7 @@
   - action: notify.mobile_app_seeker
     metadata: {}
     data:
-      message: "{{ alert }}"
+      message: "HA: {{ alert }}"
   - action: mqtt.publish
     metadata: {}
     data:
@@ -67,7 +67,7 @@
       qos: 0
       retain: false
       topic: /openhab/notification/alert
-      payload: "{{ alert }}"
+      payload: "HA: {{ alert }}"
 
 - id: evcc_failsafe_battery_grid_charge
   alias: 'EVCC: failsafe batterij-netladen'
@@ -75,6 +75,10 @@
     Wis de netlaadlimiet als de Go 2 of de Sense 2 minuten offline is,
     of als Oprit laadt terwijl beide pings online zijn. Zet de bewaarde
     limiet terug als beide online zijn en er 2 minuten niet geladen wordt.
+    1. **`Alert: Zaptec Sense en Go 2`** — stuurt alleen de notificaties (Telegram, app, MQTT) bij 2 min offline / 2 min herstel.
+    2. **`EVCC: failsafe batterij-netladen`** — probeert batterij-netladen te blokkeren (`evcc/site/batteryGridChargeLimit/set = none`) als Sense/Go 2 offline is of de auto laadt.
+    3. **`EVCC: Oprit uit bij Zaptec Sense offline`** — zet laadpunt `Oprit OCPP` (loadpoint 3) op `off` bij 2 min Sense-uitval en herstelt de vorige modus bij herstel.
+    Eén kanttekening bij **nummer 2**: nu EVCC in automatic/optimizer-modus draait, negeert EVCC `batteryGridChargeLimit/set` (dat was die ene `not available in automatic mode`-melding om `06:52` in je log) en regelt EVCC zelf via `Main: 23 A` het batterijladen terug. Als je die log-melding kwijt wilt, kan nummer 2 dus prima uit of weg — 1 en 3 blijven gewoon nuttig.
   mode: queued
   max: 10
   triggers:

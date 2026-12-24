@@ -49,15 +49,13 @@
   alias: 'Inverter: Wifi stopcontact 5 aan/uit'
   description: voor PV fan
   triggers:
-  - trigger: time
-    at:
-      entity_id: sensor.sun_next_rising
-      offset: 02:00:00
+  - trigger: sun
+    event: sunrise
+    offset: '02:00:00'
     id: on_time
-  - trigger: time
-    at:
-      entity_id: sensor.sun_next_setting
-      offset: -02:00:00
+  - trigger: sun
+    event: sunset
+    offset: '-02:00:00'
     id: off_time
   conditions: []
   actions:
@@ -79,6 +77,7 @@
         entity_id: 2154e7f81822fb7d585326ec6452c665
         domain: switch
   mode: single
+
 
 - id: '1778074207873'
   alias: 'Inverter: GoodWe exportlimiet op prijs (met hysterese)'

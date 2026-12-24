@@ -547,7 +547,7 @@
               "type": "history-graph",
               "entities": [
                 {
-                  "entity": "sensor.pv_temperature"
+                  "entity": "sensor.goodwe_inverter_temperature"
                 }
               ],
               "title": "Inverter temperature",
@@ -558,6 +558,10 @@
             {
               "type": "entities",
               "entities": [
+                {
+                  "entity": "switch.wifi_stopcontact_5_none",
+                  "name": "Fan power"
+                },
                 {
                   "entity": "fan.fan"
                 },
@@ -602,70 +606,78 @@
               "title": "Inverter grid export"
             },
             {
-              "type": "entities",
-              "entities": [
+              "type": "grid",
+              "columns": 3,
+              "square": false,
+              "title": "Huidig vermogen",
+              "cards": [
                 {
-                  "entity": "sensor.kitchen_quooker_energie",
-                  "name": "Energie"
+                  "type": "tile",
+                  "entity": "sensor.kitchen_quooker_vermogen",
+                  "name": "Quooker",
+                  "icon": "mdi:kettle-steam"
                 },
                 {
-                  "entity": "sensor.kitchen_quooker_vermogen",
-                  "name": "Vermogen"
+                  "type": "tile",
+                  "entity": "sensor.bathroom_droger_vermogen",
+                  "name": "Droger",
+                  "icon": "mdi:tumble-dryer"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.bathroom_wasmachine_vermogen",
+                  "name": "Wasmachine",
+                  "icon": "mdi:washing-machine"
                 }
-              ],
-              "title": "Quooker "
+              ]
             },
             {
-              "type": "history-graph",
+              "type": "statistics-graph",
+              "title": "Verbruik per dag (30 dagen)",
+              "chart_type": "bar",
+              "period": "day",
+              "days_to_show": 30,
+              "stat_types": [
+                "change"
+              ],
               "entities": [
                 {
                   "entity": "sensor.kitchen_quooker_energie",
                   "name": "Quooker"
                 },
                 {
-                  "entity": "sensor.droger_kosten",
+                  "entity": "sensor.bathroom_droger_energie",
                   "name": "Droger"
                 },
                 {
-                  "entity": "sensor.wasmachine_kosten",
+                  "entity": "sensor.bathroom_wasmachine_energie",
                   "name": "Wasmachine"
                 }
-              ],
-              "title": "Quooker Droger Wasmachine verbruik",
-              "logarithmic_scale": false,
-              "hours_to_show": 720
+              ]
             },
             {
-              "type": "entities",
+              "type": "statistics-graph",
+              "title": "Cumulatief verbruik (30 dagen)",
+              "chart_type": "line",
+              "period": "day",
+              "days_to_show": 30,
+              "stat_types": [
+                "sum"
+              ],
               "entities": [
                 {
-                  "entity": "sensor.bathroom_droger_vermogen",
-                  "name": "Vermogen"
+                  "entity": "sensor.kitchen_quooker_energie",
+                  "name": "Quooker"
                 },
                 {
                   "entity": "sensor.bathroom_droger_energie",
-                  "name": "Energie"
-                },
-                {
-                  "entity": "sensor.droger_kosten"
-                }
-              ],
-              "title": "Droger"
-            },
-            {
-              "type": "entities",
-              "entities": [
-                {
-                  "entity": "sensor.bathroom_wasmachine_vermogen",
-                  "name": "Vermogen"
+                  "name": "Droger"
                 },
                 {
                   "entity": "sensor.bathroom_wasmachine_energie",
-                  "name": "Energie"
-                },
-                "sensor.wasmachine_kosten"
-              ],
-              "title": "Wasmachine"
+                  "name": "Wasmachine"
+                }
+              ]
             }
           ],
           "icon": "mdi:transmission-tower",
