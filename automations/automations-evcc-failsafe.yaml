@@ -15,8 +15,6 @@
 # A Go 2 that is offline keeps charging at full power; nothing here can
 # stop that car. The Sense is the meter, so loadpoint Oprit OCPP
 # (loadpoint 3) is forced off until the Sense has been back for 2 minutes.
-# Charging is read from evcc/loadpoints/3/charging, not from a discovery
-# entity that may still follow the old Oprit loadpoint.
 
 - id: evcc_failsafe_zaptec_alert
   alias: 'Alert: Zaptec Sense en Go 2'
@@ -52,10 +50,6 @@
         {%- else -%}
         {{ device }} is weer online
         {%- endif -%}
-  - metadata: {}
-    data:
-      message: "HA: {{ alert }}"
-    action: telegram_bot.send_message
   - action: notify.mobile_app_seeker
     metadata: {}
     data:
@@ -68,125 +62,6 @@
       retain: false
       topic: /openhab/notification/alert
       payload: "HA: {{ alert }}"
-
-- id: evcc_failsafe_battery_grid_charge
-  alias: 'EVCC: failsafe batterij-netladen'
-  description: >
-    Wis de netlaadlimiet als de Go 2 of de Sense 2 minuten offline is,
-    of als Oprit laadt terwijl beide pings online zijn. Zet de bewaarde
-    limiet terug als beide online zijn en er 2 minuten niet geladen wordt.
-    1. **`Alert: Zaptec Sense en Go 2`** — stuurt alleen de notificaties (Telegram, app, MQTT) bij 2 min offline / 2 min herstel.
-    2. **`EVCC: failsafe batterij-netladen`** — probeert batterij-netladen te blokkeren (`evcc/site/batteryGridChargeLimit/set = none`) als Sense/Go 2 offline is of de auto laadt.
-    3. **`EVCC: Oprit uit bij Zaptec Sense offline`** — zet laadpunt `Oprit OCPP` (loadpoint 3) op `off` bij 2 min Sense-uitval en herstelt de vorige modus bij herstel.
-    Eén kanttekening bij **nummer 2**: nu EVCC in automatic/optimizer-modus draait, negeert EVCC `batteryGridChargeLimit/set` (dat was die ene `not available in automatic mode`-melding om `06:52` in je log) en regelt EVCC zelf via `Main: 23 A` het batterijladen terug. Als je die log-melding kwijt wilt, kan nummer 2 dus prima uit of weg — 1 en 3 blijven gewoon nuttig.
-  mode: queued
-  max: 10
-  triggers:
-  - trigger: state
-    entity_id:
-    - binary_sensor.192_168_0_31
-    - binary_sensor.192_168_0_64
-    to: 'off'
-    for:
-      minutes: 2
-    id: engage
-  - trigger: state
-    entity_id: binary_sensor.evcc_oprit_ocpp_charging
-    to: 'on'
-    id: engage
-  - trigger: template
-    value_template: >
-      {{ is_state('binary_sensor.192_168_0_31', 'on')
-         and is_state('binary_sensor.192_168_0_64', 'on')
-         and is_state('binary_sensor.evcc_oprit_ocpp_charging', 'off') }}
-    for:
-      minutes: 2
-    id: release
-  - trigger: homeassistant
-    event: start
-    id: start
-  actions:
-  - if:
-    - condition: trigger
-      id: start
-    then:
-    - delay:
-        minutes: 2
-        seconds: 30
-  - variables:
-      limit: "{{ states('sensor.evcc_battery_grid_charge_limit') }}"
-      step: >
-        {% set offline = is_state('binary_sensor.192_168_0_31', 'off')
-           or is_state('binary_sensor.192_168_0_64', 'off') %}
-        {% set charging_while_online = is_state('binary_sensor.192_168_0_31', 'on')
-           and is_state('binary_sensor.192_168_0_64', 'on')
-           and is_state('binary_sensor.evcc_oprit_ocpp_charging', 'on') %}
-        {% set all_clear = is_state('binary_sensor.192_168_0_31', 'on')
-           and is_state('binary_sensor.192_168_0_64', 'on')
-           and is_state('binary_sensor.evcc_oprit_ocpp_charging', 'off') %}
-        {% set active = is_state('input_boolean.evcc_failsafe_active', 'on') %}
-        {% if not active and (offline or charging_while_online) and trigger.id in ['engage', 'start'] %}
-        engage
-        {% elif active and all_clear and trigger.id in ['release', 'start'] %}
-        release
-        {% else %}
-        idle
-        {% endif %}
-  - if:
-    - condition: template
-      value_template: "{{ step | trim == 'engage' }}"
-    then:
-    - if:
-      - condition: template
-        value_template: "{{ is_number(limit) and -999 < (limit | float) <= 1000 }}"
-      then:
-      - action: input_number.set_value
-        target:
-          entity_id: input_number.evcc_battery_grid_charge_limit_saved
-        data:
-          value: "{{ limit | float }}"
-      else:
-      - action: input_number.set_value
-        target:
-          entity_id: input_number.evcc_battery_grid_charge_limit_saved
-        data:
-          value: -1000
-    - action: mqtt.publish
-      metadata: {}
-      data:
-        evaluate_payload: false
-        qos: 0
-        retain: false
-        topic: evcc/site/batteryGridChargeLimit/set
-        payload: "none"
-    - action: input_boolean.turn_on
-      target:
-        entity_id: input_boolean.evcc_failsafe_active
-  - if:
-    - condition: template
-      value_template: "{{ step | trim == 'release' }}"
-    then:
-    - if:
-      - condition: template
-        value_template: >
-          {{ states('input_number.evcc_battery_grid_charge_limit_saved') | float(-1000) > -999 }}
-      then:
-      - action: mqtt.publish
-        metadata: {}
-        data:
-          evaluate_payload: false
-          qos: 0
-          retain: false
-          topic: evcc/site/batteryGridChargeLimit/set
-          payload: "{{ states('input_number.evcc_battery_grid_charge_limit_saved') }}"
-    - action: input_number.set_value
-      target:
-        entity_id: input_number.evcc_battery_grid_charge_limit_saved
-      data:
-        value: -1000
-    - action: input_boolean.turn_off
-      target:
-        entity_id: input_boolean.evcc_failsafe_active
 
 - id: evcc_failsafe_oprit_mode
   alias: 'EVCC: Oprit uit bij Zaptec Sense offline'

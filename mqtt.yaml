@@ -204,19 +204,6 @@
       state_class: measurement
       expire_after: 300
 
-    # Price threshold for battery grid charging. evcc publishes a number, or
-    # an empty retained payload when the limit is unset. No unit and no
-    # state_class: a numeric MQTT sensor ignores that empty payload, so the
-    # template stores "none" instead. No expire_after: this is a setting,
-    # not a measurement that keeps being republished.
-    - name: "EVCC batterij netlaadlimiet"
-      unique_id: evcc_battery_grid_charge_limit
-      default_entity_id: sensor.evcc_battery_grid_charge_limit
-      state_topic: "evcc/site/batteryGridChargeLimit"
-      value_template: >-
-        {% set v = value | trim %}
-        {{ 'none' if v in ['', 'null', 'nil', 'none', '-'] else v }}
-
     # Loadpoint 3 is Oprit OCPP. evcc 0.321 publishes off, smart or now
     # (pv and minpv are only accepted on input and come back as smart).
     - name: "EVCC Oprit modus"
@@ -292,17 +279,6 @@
     - name: "EVCC batterij laden van net"
       unique_id: evcc_battery_grid_charge_active
       state_topic: "evcc/site/batteryGridChargeActive"
-      payload_on: "true"
-      payload_off: "false"
-
-    # Oprit OCPP is loadpoint 3. Discovery entity binary_sensor.evcc_oprit_charging
-    # is not defined in this repo, so the failsafe uses this sensor on the
-    # current loadpoint topic instead of a discovery entity that may still
-    # follow loadpoint 1.
-    - name: "EVCC Oprit OCPP laden"
-      unique_id: evcc_oprit_ocpp_charging
-      default_entity_id: binary_sensor.evcc_oprit_ocpp_charging
-      state_topic: "evcc/loadpoints/3/charging"
       payload_on: "true"
       payload_off: "false"
 
