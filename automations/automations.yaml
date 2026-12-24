@@ -182,31 +182,39 @@
 - id: '1714763910008'
   alias: Quooker night off
   description: ''
-  trigger:
-  - platform: time
-    at: 00:01:00
-  condition: []
-  action:
-  - service: switch.turn_off
-    metadata: {}
-    data: {}
-    target:
-      entity_id: switch.kitchen_quooker
-  - delay:
-      hours: 6
-      minutes: 0
-      seconds: 0
-      milliseconds: 0
-  - condition: not
-    conditions:
-    - condition: state
-      entity_id: input_boolean.vacation
-      state: 'on'
-  - service: switch.turn_on
-    metadata: {}
-    data: {}
-    target:
-      entity_id: switch.kitchen_quooker
+  triggers:
+  - trigger: time
+    at: '00:01:00'
+    id: 'off'
+  - trigger: time
+    at: '06:30:00'
+    id: 'on'
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: 'off'
+      sequence:
+      - action: switch.turn_off
+        metadata: {}
+        data: {}
+        target:
+          entity_id: switch.kitchen_quooker
+    - conditions:
+      - condition: trigger
+        id: 'on'
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: input_boolean.vacation
+          state: 'on'
+      sequence:
+      - action: switch.turn_on
+        metadata: {}
+        data: {}
+        target:
+          entity_id: switch.kitchen_quooker
   mode: single
 
 - id: '1732290467086'
