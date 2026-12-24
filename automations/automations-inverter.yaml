@@ -27,10 +27,6 @@
     trigger: numeric_state
   conditions: []
   actions:
-  - metadata: {}
-    data:
-      message: 'HA: Goodwe boven 55 graden'
-    action: telegram_bot.send_message
   - action: notify.mobile_app_seeker
     metadata: {}
     data:
