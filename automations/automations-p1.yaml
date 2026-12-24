@@ -1,0 +1,107 @@
+# P1 / smartmeter2mqtt liveness.
+#
+# Home Assistant reads the meter through DSMR on TCP 192.168.0.130:3020.
+# binary_sensor.p1_gegevens_actueel is on only while a P1 power sensor is
+# numeric and last_reported is at most 2 minutes old. A frozen feed keeps
+# the last number on screen, so the binary sensor going off is the stall
+# signal. unavailable/unknown turns it off immediately; that path waits
+# another 2 minutes so a Home Assistant start or a short DSMR reconnect
+# does not alert.
+#
+# The helper is created from configuration.yaml at startup, not on an
+# automation reload. Restart after pulling this in.
+#
+# Notification targets match automations-evcc-failsafe.yaml.
+
+- id: p1_stale_alert
+  alias: 'Alert: P1 slimme meter'
+  description: >
+    Melding als P1-data meer dan 2 minuten stil of offline is, en herstel
+    als verse data 2 minuten terug is.
+  mode: queued
+  max: 5
+  triggers:
+  - trigger: state
+    entity_id: binary_sensor.p1_gegevens_actueel
+    to: 'off'
+    id: dropped
+  - trigger: state
+    entity_id: binary_sensor.p1_gegevens_actueel
+    from: 'off'
+    to: 'on'
+    for:
+      minutes: 2
+    id: online
+  - trigger: homeassistant
+    event: start
+    id: start
+  actions:
+  - if:
+    - condition: trigger
+      id: start
+    then:
+    - delay:
+        minutes: 2
+        seconds: 30
+  - if:
+    - condition: trigger
+      id: dropped
+    - condition: template
+      value_template: >
+        {{ not (
+             is_number(states('sensor.electricity_meter_power_consumption'))
+             or is_number(states('sensor.electricity_meter_power_production'))
+             or is_number(states('sensor.electricity_meter_energieverbruik'))
+             or is_number(states('sensor.electricity_meter_energieproductie'))
+           ) }}
+    then:
+    - delay:
+        minutes: 2
+  - variables:
+      step: >-
+        {% set fresh = is_state('binary_sensor.p1_gegevens_actueel', 'on') %}
+        {% set alerted = is_state('input_boolean.p1_stale_alert_actief', 'on') %}
+        {% if not alerted and not fresh and trigger.id in ['dropped', 'start'] %}
+        alert
+        {% elif alerted and fresh and trigger.id in ['online', 'start'] %}
+        recover
+        {% else %}
+        idle
+        {% endif %}
+      alert: >-
+        {%- if step | trim == 'alert' -%}
+        P1 slimme meter levert al meer dan 2 minuten geen verse data
+        {%- else -%}
+        P1 slimme meter levert weer verse data
+        {%- endif -%}
+  - if:
+    - condition: template
+      value_template: "{{ step | trim in ['alert', 'recover'] }}"
+    then:
+    - metadata: {}
+      data:
+        message: "HA: {{ alert }}"
+      action: telegram_bot.send_message
+    - action: notify.mobile_app_seeker
+      metadata: {}
+      data:
+        message: "{{ alert }}"
+    - action: mqtt.publish
+      metadata: {}
+      data:
+        evaluate_payload: false
+        qos: 0
+        retain: false
+        topic: /openhab/notification/alert
+        payload: "{{ alert }}"
+    - if:
+      - condition: template
+        value_template: "{{ step | trim == 'alert' }}"
+      then:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.p1_stale_alert_actief
+      else:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.p1_stale_alert_actief
