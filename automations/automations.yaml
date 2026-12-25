@@ -116,13 +116,16 @@
       power_sensor: sensor.bathroom_droger_vermogen
       start_appliance_power: 2000
       end_appliance_power: 100
+      end_time_delay: 1
+      running_dead_zone: 5
       include_end_notify: enable_end_notify_options
       end_notify_device:
       - d5eab0b93a68c1f8aa3dcb5ed8e659b8
       end_message_title: Droger is klaar
       end_message: Yippee the dryer is finished!
-      power_consumption_sensor: sensor.bathroom_droger_vermogen
-      include_power_tracking: enable_power_tracking
+      include_power_tracking: disable_power_tracking
+      include_custom_actions:
+      - enable_end_custom_actions
       end_custom_actions:
       - target:
           entity_id: media_player.yamaha_soundbar
@@ -152,16 +155,19 @@
     input:
       power_sensor: sensor.bathroom_wasmachine_vermogen
       start_appliance_power: 1500
-      end_appliance_power: 4
+      end_appliance_power: 10
+      end_time_delay: 4
+      running_dead_zone: 5
       include_end_notify: enable_end_notify_options
       end_notify_device:
       - d5eab0b93a68c1f8aa3dcb5ed8e659b8
       end_message_title: Wasmachine is klaar
-      include_power_tracking: enable_power_tracking
-      power_consumption_sensor: sensor.bathroom_wasmachine_vermogen
+      include_power_tracking: disable_power_tracking
+      include_custom_actions:
+      - enable_end_custom_actions
       end_custom_actions:
       - target:
-          entity_id: media_player.soundbar
+          entity_id: media_player.yamaha_soundbar
         data:
           media:
             media_content_id: media-source://tts/google_translate?message=Wasmachine+is+klaar&language=nl
