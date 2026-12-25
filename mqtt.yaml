@@ -204,12 +204,12 @@
       state_class: measurement
       expire_after: 300
 
-    # Loadpoint 3 is Oprit OCPP. evcc 0.321 publishes off, smart or now
+    # Loadpoint 1 is Oprit OCPP. evcc 0.321 publishes off, smart or now
     # (pv and minpv are only accepted on input and come back as smart).
     - name: "EVCC Oprit modus"
       unique_id: evcc_oprit_mode
       default_entity_id: sensor.evcc_oprit_mode
-      state_topic: "evcc/loadpoints/3/mode"
+      state_topic: "evcc/loadpoints/1/mode"
       value_template: "{{ value | trim }}"
 
     # EVCC battery energy, kWh. These meters are type: custom, not the
