@@ -127,8 +127,15 @@
       include_custom_actions:
       - enable_end_custom_actions
       end_custom_actions:
+      - variables:
+          prev_volume: "{{ state_attr('media_player.yas_209', 'volume_level') }}"
+      - action: media_player.volume_set
+        target:
+          entity_id: media_player.yas_209
+        data:
+          volume_level: 0.3
       - target:
-          entity_id: media_player.yamaha_soundbar
+          entity_id: media_player.yas_209
         data:
           media:
             media_content_id: media-source://tts/google_translate?message=Droger+is+klaar%21&language=nl
@@ -145,6 +152,19 @@
               - media_content_type: provider
                 media_content_id: media-source://tts/google_translate?message=Droger+is+klaar%21&language=nl
         action: media_player.play_media
+      - delay:
+          seconds: 2
+      - wait_template: "{{ not is_state('media_player.yas_209', 'playing') }}"
+        timeout: "00:00:10"
+      - if:
+          - condition: template
+            value_template: "{{ prev_volume is number }}"
+        then:
+          - action: media_player.volume_set
+            target:
+              entity_id: media_player.yas_209
+            data:
+              volume_level: "{{ prev_volume }}"
       start_title: Droger
 
 - id: '1712585030768'
@@ -166,8 +186,15 @@
       include_custom_actions:
       - enable_end_custom_actions
       end_custom_actions:
+      - variables:
+          prev_volume: "{{ state_attr('media_player.yas_209', 'volume_level') }}"
+      - action: media_player.volume_set
+        target:
+          entity_id: media_player.yas_209
+        data:
+          volume_level: 0.3
       - target:
-          entity_id: media_player.yamaha_soundbar
+          entity_id: media_player.yas_209
         data:
           media:
             media_content_id: media-source://tts/google_translate?message=Wasmachine+is+klaar&language=nl
@@ -184,6 +211,19 @@
               - media_content_type: provider
                 media_content_id: media-source://tts/google_translate?message=Wasmachine+is+klaar&language=nl
         action: media_player.play_media
+      - delay:
+          seconds: 2
+      - wait_template: "{{ not is_state('media_player.yas_209', 'playing') }}"
+        timeout: "00:00:10"
+      - if:
+          - condition: template
+            value_template: "{{ prev_volume is number }}"
+        then:
+          - action: media_player.volume_set
+            target:
+              entity_id: media_player.yas_209
+            data:
+              volume_level: "{{ prev_volume }}"
 
 - id: '1714763910008'
   alias: Quooker night off
