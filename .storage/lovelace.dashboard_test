@@ -138,11 +138,6 @@
             },
             {
               "type": "custom:apexcharts-card",
-              "section_mode": true,
-              "grid_options": {
-                "columns": 12,
-                "rows": 7
-              },
               "experimental": {
                 "color_threshold": true
               },
