@@ -76,15 +76,32 @@
 # same slots. Consumers, including EVCC, read those two entities.
 #
 # All-in EUR/kWh = (EPEX EUR/MWh / 1000) * vat_factor + purchase_fee_incl_vat
-# + energy_tax_incl_vat. VAT applies only to the EPEX price. The purchase fee
+# + energy tax incl. VAT. VAT applies only to the EPEX price. The purchase fee
 # and the energy tax are already incl. VAT.
 #
-# Export undoes those two constants to get EPEX incl. VAT, then subtracts the
-# selling fee and adds the zonnebonus. Contract 240023: verkoopvergoeding is
-# 0 EUR/kWh from 2026-11-13 (was 0.01). Zonnebonus art. 10 is 50% of that
-# EPEX incl. VAT basis, local 06:00–22:00, only when the basis is positive,
-# and only from the new contract. The 6,000 kWh/year cap is not modelled.
-# Battery export does not earn the bonus.
+# Each slot uses the rules for that slot's own Europe/Amsterdam date, not
+# now(). Day-ahead prices for 1 January are published on 31 December, so a
+# 2027 slot in tomorrow's list already uses the 2027 tax, export floor and
+# no Zonnebonus, while 2026 slots keep the 2026 formula.
+# energy_tax_incl_vat is the 2026 rate. energy_tax_2027_incl_vat applies from
+# rules_2027_from (2027-01-01). packages/energy_calculations.yaml does not
+# use the energy tax.
+#
+# Through 2026-12-31, export undoes the fee and that slot's tax to get EPEX
+# incl. VAT, then subtracts the selling fee and adds the zonnebonus.
+# Contract 240023: verkoopvergoeding is 0 EUR/kWh from 2026-11-13 (was 0.01).
+# Zonnebonus art. 10 is 50% of that EPEX incl. VAT basis, local 06:00–22:00,
+# only when the basis is positive, and only from the new contract. The
+# 6,000 kWh/year cap is not modelled. Battery export does not earn the bonus.
+#
+# From 2027-01-01 the Zonnebonus is omitted: this site has home batteries,
+# and NextEnergy ends the bonus for those contracts. Export is then EPEX
+# incl. VAT minus the selling fee, raised to 50% of the kale leveringsprijs
+# when that floor is higher. Kale leveringsprijs is EPEX plus the purchase
+# fee, without energy tax. The floor is applied in the same incl.-VAT units
+# as the rest of this export sensor, until minimum_feed_in_until
+# (2030-01-01). The monthly settlement floor (month-average never negative)
+# is not an hourly sensor rule and is not applied here.
 #
 # A missing slot is unavailable. 0 is a real price and is published only when
 # the tariff really is 0. The float() default below is `none`, never 0.
@@ -106,12 +123,16 @@
     vat_factor: "1.21"
     purchase_fee_incl_vat: "0.02190"
     energy_tax_incl_vat: "0.11084"
+    energy_tax_2027_incl_vat: "0.1065"
     export_fee_before: "0.01000"
     export_fee_from: "0.00000"
     contract_start: "2026-11-13"
     zonnebonus_rate: "0.50"
     bonus_from_hour: "6"
     bonus_until_hour: "22"
+    rules_2027_from: "2027-01-01"
+    minimum_feed_in_rate: "0.50"
+    minimum_feed_in_until: "2030-01-01"
   actions:
     - action: nordpool.get_prices_for_date
       data:
@@ -134,7 +155,8 @@
         import_prices: >
           {% set vat = vat_factor | float %}
           {% set fee = purchase_fee_incl_vat | float %}
-          {% set tax = energy_tax_incl_vat | float %}
+          {% set tax_2026 = energy_tax_incl_vat | float %}
+          {% set tax_2027 = energy_tax_2027_incl_vat | float %}
           {% set today_raw = today_prices.get(nordpool_area, []) if today_prices is mapping else [] %}
           {% set tomorrow_raw = tomorrow_prices.get(nordpool_area, []) if tomorrow_prices is mapping else [] %}
           {% set today = today_raw if today_raw is sequence and today_raw is not string else [] %}
@@ -146,6 +168,8 @@
               {% set start_ts = as_timestamp(item.start, none) %}
               {% set end_ts = as_timestamp(item.end, none) %}
               {% if raw is number and start_ts is number and end_ts is number %}
+                {% set slot_date = as_local(as_datetime(item.start)).strftime('%Y-%m-%d') %}
+                {% set tax = tax_2027 if slot_date >= rules_2027_from else tax_2026 %}
                 {% set ns.items = ns.items + [{
                   'start': (start_ts | timestamp_custom('%Y-%m-%dT%H:%M:%SZ', false)),
                   'end': (end_ts | timestamp_custom('%Y-%m-%dT%H:%M:%SZ', false)),
@@ -157,24 +181,36 @@
           {{ ns.items }}
         export_prices: >
           {% set fee = purchase_fee_incl_vat | float %}
-          {% set tax = energy_tax_incl_vat | float %}
+          {% set tax_2026 = energy_tax_incl_vat | float %}
+          {% set tax_2027 = energy_tax_2027_incl_vat | float %}
           {% set rate = zonnebonus_rate | float %}
           {% set fee_before = export_fee_before | float %}
           {% set fee_from = export_fee_from | float %}
           {% set from_hour = bonus_from_hour | int %}
           {% set until_hour = bonus_until_hour | int %}
+          {% set min_rate = minimum_feed_in_rate | float %}
           {% set ns = namespace(items=[]) %}
           {% for item in import_prices %}
             {% set slot = as_local(as_datetime(item.start)) %}
-            {% set on_contract = slot.strftime('%Y-%m-%d') >= contract_start %}
+            {% set slot_date = slot.strftime('%Y-%m-%d') %}
+            {% set on_contract = slot_date >= contract_start %}
             {% set export_fee = fee_from if on_contract else fee_before %}
+            {% set tax = tax_2027 if slot_date >= rules_2027_from else tax_2026 %}
             {% set epex_incl_vat = (item.price | float) - fee - tax %}
-            {% set in_bonus_window = from_hour <= slot.hour < until_hour %}
-            {% set bonus = rate * epex_incl_vat if on_contract and in_bonus_window and epex_incl_vat > 0 else 0 %}
+            {% if slot_date >= rules_2027_from %}
+              {% set base = epex_incl_vat - export_fee %}
+              {% set floor_active = slot_date < minimum_feed_in_until %}
+              {% set floor = min_rate * (epex_incl_vat + fee) %}
+              {% set export_price = [base, floor] | max if floor_active else base %}
+            {% else %}
+              {% set in_bonus_window = from_hour <= slot.hour < until_hour %}
+              {% set bonus = rate * epex_incl_vat if on_contract and in_bonus_window and epex_incl_vat > 0 else 0 %}
+              {% set export_price = epex_incl_vat - export_fee + bonus %}
+            {% endif %}
             {% set ns.items = ns.items + [{
               'start': item.start,
               'end': item.end,
-              'price': (epex_incl_vat - export_fee + bonus) | round(5)
+              'price': export_price | round(5)
             }] %}
           {% endfor %}
           {{ ns.items }}
